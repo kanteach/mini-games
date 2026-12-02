@@ -1,0 +1,2496 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>かず・ことば・すうじ</title>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: 丸ゴシック -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=M+PLUS+Rounded+1c:wght@700;800;900&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'M PLUS Rounded 1c', sans-serif;
+      background-color: #F8FAFC;
+      background-image: radial-gradient(#E2E8F0 1.5px, transparent 1.5px);
+      background-size: 20px 20px;
+      color: #1E293B;
+      touch-action: manipulation;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    /* ==================== 統一：かず（りんご）横5列×最大2行グリッド ==================== */
+    .apple-five-grid {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 2px 3px;
+      width: 100%;
+      max-width: 155px;
+      margin: 0 auto;
+      padding: 2px 4px;
+      align-items: center;
+      justify-items: center;
+    }
+
+    .apple-five-grid.large {
+      max-width: 215px;
+      gap: 4px 6px;
+      padding: 4px 6px;
+    }
+
+    .apple-five-grid.compact {
+      max-width: 130px;
+      gap: 1px 2px;
+      padding: 2px;
+    }
+
+    .apple-cell {
+      aspect-ratio: 1 / 1;
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      line-height: 1;
+      transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    /* ==================== 統一：ハッキリ区切られたコンパクトカード ==================== */
+    .game-card {
+      background-color: #FFFFFF;
+      border: 3px solid #475569;
+      border-radius: 16px;
+      box-shadow: 0 4px 0 #94A3B8;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, border-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .game-card:hover:not(:disabled) {
+      border-color: #0284C7;
+      background-color: #F0F9FF;
+    }
+
+    .game-card:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 #94A3B8;
+    }
+
+    /* 種別ごとの太枠アクセント */
+    .card-kazu {
+      border-color: #E11D48;
+      box-shadow: 0 4px 0 #FDA4AF;
+    }
+    .card-kotoba {
+      border-color: #0284C7;
+      box-shadow: 0 4px 0 #7DD3FC;
+    }
+    .card-suuji {
+      border-color: #D97706;
+      box-shadow: 0 4px 0 #FCD34D;
+    }
+
+    /* 選択・正解・空スロット */
+    .card-selected {
+      border-color: #F59E0B !important;
+      background-color: #FEF3C7 !important;
+      box-shadow: 0 2px 0 #D97706 !important;
+      transform: translateY(-2px);
+      outline: 3px solid #FDE68A;
+    }
+
+    .card-active-highlight {
+      border-color: #10B981 !important;
+      background-color: #ECFDF5 !important;
+      box-shadow: 0 4px 0 #34D399 !important;
+      transform: scale(1.02);
+    }
+
+    .slot-empty {
+      background-color: #F1F5F9;
+      border: 3px dashed #64748B;
+      border-radius: 16px;
+    }
+
+    .slot-target-active {
+      background-color: #FFF7ED;
+      border: 3px dashed #EA580C;
+      border-radius: 16px;
+      box-shadow: 0 0 0 3px #FFEDD5;
+    }
+
+    .btn-3d {
+      transition: transform 0.1s ease, box-shadow 0.1s ease;
+    }
+    .btn-3d:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow: 0 1px 0 rgba(0, 0, 0, 0.2) !important;
+    }
+
+    /* アニメーション */
+    @keyframes popIn {
+      0% { transform: scale(0.92); opacity: 0; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+    .animate-pop {
+      animation: popIn 0.22s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+    }
+
+    @keyframes countPop {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.4) rotate(6deg); filter: drop-shadow(0 2px 4px rgba(234, 88, 12, 0.45)); }
+    }
+    .item-counting {
+      animation: countPop 0.38s ease-in-out;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-6px); }
+      75% { transform: translateX(6px); }
+    }
+    .animate-shake {
+      animation: shake 0.28s ease-in-out;
+    }
+
+    @keyframes drawCircle {
+      to { stroke-dashoffset: 0; }
+    }
+    .hanamaru-path {
+      stroke-dasharray: 1000;
+      stroke-dashoffset: 1000;
+      animation: drawCircle 0.8s ease-out forwards;
+    }
+
+    /* ドラッグ＆ドロップ（指スライド・マウス移動）用スタイル */
+    .draggable-sort-card {
+      touch-action: none;
+      cursor: grab;
+    }
+    .draggable-sort-card:active {
+      cursor: grabbing;
+    }
+    .dragging-origin {
+      opacity: 0.25 !important;
+      transform: scale(0.95) !important;
+    }
+    .drag-floating-clone {
+      position: fixed;
+      z-index: 9999;
+      pointer-events: none;
+      transform: translate(-50%, -50%) scale(1.08) rotate(2deg);
+      box-shadow: 0 14px 28px rgba(15, 23, 42, 0.28) !important;
+      transition: transform 0.05s linear;
+    }
+    .drop-zone-hover {
+      background-color: #CCFBF1 !important;
+      border-color: #0D9488 !important;
+      box-shadow: 0 0 0 4px #99F6E4 !important;
+      transform: scale(1.01);
+    }
+    .slot-drop-hover {
+      background-color: #FFEDD5 !important;
+      border-color: #EA580C !important;
+      transform: scale(1.05);
+    }
+
+    /* モード4：りんご移動アイテム */
+    .m4-apple-item {
+      touch-action: none;
+      cursor: grab;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: transform 0.12s cubic-bezier(0.34, 1.56, 0.64, 1), opacity 0.12s ease;
+    }
+    .m4-apple-item:hover {
+      transform: scale(1.15);
+    }
+    .m4-apple-item:active {
+      cursor: grabbing;
+      transform: scale(0.95);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col justify-between overflow-x-hidden">
+
+  <!-- ==================== コンパクトヘッダー（共通設定もここに統合） ==================== -->
+  <header class="w-full bg-white border-b-3 border-slate-300 px-2.5 sm:px-4 py-1.5 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-5xl mx-auto flex flex-wrap items-center justify-between gap-1.5">
+      <!-- 左：もどる＆タイトル -->
+      <div class="flex items-center gap-2">
+        <button id="btn-home" onclick="goHome()" class="hidden items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-800 border-2 border-slate-400 font-black px-2.5 py-1 rounded-xl text-xs sm:text-sm transition active:scale-95">
+          <span>🏠</span>
+          <span>もどる</span>
+        </button>
+        <h1 id="header-title" class="text-sm sm:text-lg font-black text-slate-800 tracking-tight flex items-center gap-1">
+          <span class="text-lg sm:text-xl">🍎</span>
+          <span>かず・ことば・すうじ</span>
+        </h1>
+      </div>
+
+      <!-- 右：共通クイック設定（はんい・ことばひょうじ・おと） -->
+      <div class="flex items-center gap-1.5 sm:gap-2">
+        <!-- はんい切替 -->
+        <div class="flex items-center bg-amber-50 border-2 border-amber-300 rounded-xl p-0.5 gap-0.5">
+          <button onclick="setRange(3)" data-range="3" class="range-btn px-2 py-0.5 rounded-lg font-black text-xs transition">1〜3</button>
+          <button onclick="setRange(5)" data-range="5" class="range-btn px-2 py-0.5 rounded-lg font-black text-xs transition">1〜5</button>
+          <button onclick="setRange(10)" data-range="10" class="range-btn px-2 py-0.5 rounded-lg font-black text-xs transition">1〜10</button>
+        </div>
+
+        <!-- ことば表示切替 -->
+        <div class="flex items-center bg-sky-50 border-2 border-sky-300 rounded-xl p-0.5 gap-0.5">
+          <button onclick="setWordDisplay('text')" data-wmode="text" class="wmode-btn px-2 py-0.5 rounded-lg font-black text-xs transition">もじ＋おと</button>
+          <button onclick="setWordDisplay('audio')" data-wmode="audio" class="wmode-btn px-2 py-0.5 rounded-lg font-black text-xs transition">👂おとだけ</button>
+        </div>
+
+        <!-- おとON/OFF -->
+        <button id="btn-sound" onclick="toggleSound()" class="flex items-center gap-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border-2 border-emerald-400 font-black px-2.5 py-1 rounded-xl text-xs transition active:scale-95">
+          <span id="sound-icon">🔊</span>
+          <span id="sound-label" class="hidden sm:inline">おと</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== メインコンテンツ ==================== -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-2.5 sm:px-4 py-2 sm:py-3 flex flex-col justify-center">
+
+    <!-- ==================== 1. ホーム（タイトル＆モード選択）画面 ==================== -->
+    <section id="screen-home" class="space-y-3 sm:space-y-4 animate-pop">
+      <div class="bg-white rounded-2xl p-3.5 sm:p-5 border-3 border-slate-300 shadow-sm text-center space-y-1.5">
+        <div class="inline-flex items-center gap-1.5 bg-amber-100 border-2 border-amber-300 text-amber-900 px-3 py-0.5 rounded-full text-xs sm:text-sm font-black">
+          <span>🍎 かず</span>
+          <span>×</span>
+          <span>🗣️ ことば</span>
+          <span>×</span>
+          <span>🔢 すうじ</span>
+        </div>
+        <h2 class="text-lg sm:text-2xl font-black text-slate-800">
+          3つの つながりを マスターしよう！
+        </h2>
+        <p class="text-xs sm:text-sm font-bold text-slate-500">
+          うえの ボタンで「はんい（1〜3 / 1〜5 / 1〜10）」や「おとだけ」を えらべるよ
+        </p>
+      </div>
+
+      <!-- 3つのステップカード -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-3">
+        <!-- ステップ1 -->
+        <button onclick="openMode1Menu()" class="btn-3d bg-emerald-500 hover:bg-emerald-400 text-white border-3 border-emerald-700 rounded-2xl p-3.5 text-left shadow-[0_5px_0_#065F46] flex flex-col justify-between group">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="bg-emerald-800/40 border border-white/40 px-2.5 py-0.5 rounded-full text-xs font-black">ステップ 1</span>
+              <span class="text-2xl group-hover:scale-110 transition">👆</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-black mb-1">1つずつ まなぶ</h3>
+            <p class="text-emerald-50 text-xs font-bold leading-relaxed">
+              「かず」「ことば」「すうじ」を 1つずつ じゅんばんに みたり、ならべかえたり しよう！
+            </p>
+          </div>
+          <div class="mt-2.5 bg-white text-emerald-800 rounded-xl py-1.5 px-3 text-center font-black text-xs sm:text-sm shadow-sm">
+            1つずつ まなぶ ▶
+          </div>
+        </button>
+
+        <!-- ステップ2 -->
+        <button onclick="openMode2Menu()" class="btn-3d bg-sky-500 hover:bg-sky-400 text-white border-3 border-sky-700 rounded-2xl p-3.5 text-left shadow-[0_5px_0_#075985] flex flex-col justify-between group">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="bg-sky-800/40 border border-white/40 px-2.5 py-0.5 rounded-full text-xs font-black">ステップ 2</span>
+              <span class="text-2xl group-hover:scale-110 transition">🔗</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-black mb-1">2つを くみあわせる</h3>
+            <p class="text-sky-50 text-xs font-bold leading-relaxed">
+              「じゅんばん」と「ランダム」を えらんで、おなじ かずの ペアを つなげよう！
+            </p>
+          </div>
+          <div class="mt-2.5 bg-white text-sky-800 rounded-xl py-1.5 px-3 text-center font-black text-xs sm:text-sm shadow-sm">
+            ペアあわせ クイズ ▶
+          </div>
+        </button>
+
+        <!-- ステップ3 -->
+        <button onclick="openMode3Menu()" class="btn-3d bg-amber-500 hover:bg-amber-400 text-white border-3 border-amber-700 rounded-2xl p-3.5 text-left shadow-[0_5px_0_#92400E] flex flex-col justify-between group">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="bg-amber-800/40 border border-white/40 px-2.5 py-0.5 rounded-full text-xs font-black">ステップ 3</span>
+              <span class="text-2xl group-hover:scale-110 transition">👑</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-black mb-1">3つを くみあわせる</h3>
+            <p class="text-amber-50 text-xs font-bold leading-relaxed">
+              「かず・ことば・すうじ」の 3点セットを そろえる パズルと スロットに ちょうせん！
+            </p>
+          </div>
+          <div class="mt-2.5 bg-white text-amber-800 rounded-xl py-1.5 px-3 text-center font-black text-xs sm:text-sm shadow-sm">
+            3つそろえ マスター ▶
+          </div>
+        </button>
+
+        <!-- ステップ4：かずを いれよう -->
+        <button onclick="startMode4()" class="btn-3d bg-rose-500 hover:bg-rose-400 text-white border-3 border-rose-700 rounded-2xl p-3.5 text-left shadow-[0_5px_0_#9F1239] flex flex-col justify-between group">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="bg-rose-800/40 border border-white/40 px-2.5 py-0.5 rounded-full text-xs font-black">ステップ 4</span>
+              <span class="text-2xl group-hover:scale-110 transition">🧺</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-black mb-1">かずを いれよう</h3>
+            <p class="text-rose-50 text-xs font-bold leading-relaxed">
+              おだいの かずだけ りんごを はこに いれて、「できた！」ボタンで たしかめよう！
+            </p>
+          </div>
+          <div class="mt-2.5 bg-white text-rose-800 rounded-xl py-1.5 px-3 text-center font-black text-xs sm:text-sm shadow-sm">
+            はこに いれる ▶
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2. モード1：サブメニュー ==================== -->
+    <section id="screen-mode1-menu" class="hidden space-y-3 animate-pop">
+      <div class="bg-white rounded-2xl p-3.5 sm:p-4 border-3 border-emerald-400 text-center shadow-sm space-y-2.5">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black text-emerald-800">👆 1つずつ まなぶ</h2>
+          <p class="text-xs font-bold text-slate-500">① まなぶ もの と ② あそびかた を えらんでね</p>
+        </div>
+
+        <div class="max-w-xl mx-auto text-left space-y-1.5">
+          <div class="text-xs font-black text-emerald-800 px-1">① なにを まなぶ？</div>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="selectM1Target('kazu')" data-m1target="kazu" class="m1-target-btn py-2.5 px-2 rounded-xl font-black text-xs sm:text-sm border-3 transition flex flex-col items-center gap-0.5">
+              <span class="text-xl sm:text-2xl">🍎</span>
+              <span>かず</span>
+            </button>
+            <button onclick="selectM1Target('kotoba')" data-m1target="kotoba" class="m1-target-btn py-2.5 px-2 rounded-xl font-black text-xs sm:text-sm border-3 transition flex flex-col items-center gap-0.5">
+              <span class="text-xl sm:text-2xl">🗣️</span>
+              <span>ことば</span>
+            </button>
+            <button onclick="selectM1Target('suuji')" data-m1target="suuji" class="m1-target-btn py-2.5 px-2 rounded-xl font-black text-xs sm:text-sm border-3 transition flex flex-col items-center gap-0.5">
+              <span class="text-xl sm:text-2xl">🔢</span>
+              <span>すうじ</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- スタイル1：順番に見る・聞く -->
+        <button onclick="startMode1View()" class="game-card p-4 text-left flex flex-col justify-between space-y-2.5">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="bg-emerald-100 border border-emerald-400 text-emerald-900 font-black text-xs px-2.5 py-0.5 rounded-full">あそびかた ①</span>
+              <span class="text-2xl">👀</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-black text-slate-800 mb-1">じゅんばんに みる・きく</h3>
+            <p class="text-xs font-bold text-slate-600 leading-relaxed">
+              1から じゅんばんに ならんだ カードを タッチしたり、「ぜんぶ きく」ボタンで 1つずつ かぞえたり できるよ！
+            </p>
+          </div>
+          <div class="bg-emerald-500 border-2 border-emerald-700 text-white font-black py-2 rounded-xl text-center text-xs sm:text-sm">
+            じゅんばんに みる ▶
+          </div>
+        </button>
+
+        <!-- スタイル2：並べ替え -->
+        <button onclick="startMode1Sort()" class="game-card p-4 text-left flex flex-col justify-between space-y-2.5">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="bg-teal-100 border border-teal-400 text-teal-900 font-black text-xs px-2.5 py-0.5 rounded-full">あそびかた ②</span>
+              <span class="text-2xl">🔀</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-black text-slate-800 mb-1">じゅんばんに ならべかえ</h3>
+            <p class="text-xs font-bold text-slate-600 leading-relaxed">
+              バラバラの カードを、<strong>「1」から ちいさい じゅんばん</strong>に タップして ただしく ならべよう！
+            </p>
+          </div>
+          <div class="bg-teal-600 border-2 border-teal-800 text-white font-black py-2 rounded-xl text-center text-xs sm:text-sm">
+            ならべかえに ちょうせん ▶
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 2A. モード1：順番に見る・聞く画面 ==================== -->
+    <section id="screen-mode1-view" class="hidden space-y-2.5 animate-pop">
+      <div class="bg-white rounded-xl px-3 py-2 border-2 border-slate-300 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+        <div class="flex items-center gap-2">
+          <span id="m1v-target-badge" class="bg-emerald-100 border-2 border-emerald-400 text-emerald-900 font-black text-xs px-2.5 py-0.5 rounded-full">
+            🍎 かず
+          </span>
+          <span class="text-xs font-bold text-slate-500">カードを タップしてね！</span>
+        </div>
+
+        <button id="m1v-auto-btn" onclick="toggleM1AutoCount()" class="btn-3d bg-emerald-500 hover:bg-emerald-400 border-2 border-emerald-700 text-white font-black px-3 py-1 rounded-xl shadow-[0_2px_0_#065F46] text-xs sm:text-sm flex items-center gap-1">
+          <span id="m1v-auto-icon">▶️</span>
+          <span id="m1v-auto-text">ぜんぶ じゅんばんに きく</span>
+        </button>
+      </div>
+
+      <!-- コンパクトグリッド（1〜10でも1〜2画面にスッと収まるサイズ） -->
+      <div id="m1v-cards-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+        <!-- JS生成 -->
+      </div>
+    </section>
+
+    <!-- ==================== 2B. モード1：並べ替え画面 ==================== -->
+    <section id="screen-mode1-sort" class="hidden space-y-2.5 animate-pop">
+      <div class="bg-white rounded-xl px-3 py-2 border-2 border-slate-300 flex flex-wrap items-center justify-between gap-2 shadow-sm">
+        <div class="flex items-center gap-2">
+          <span id="m1s-target-badge" class="bg-teal-100 border-2 border-teal-400 text-teal-900 font-black text-xs px-2.5 py-0.5 rounded-full">🍎 かず</span>
+          <span class="text-xs sm:text-sm font-black text-slate-800">
+            ちいさい じゅん（1 ➔ <span id="m1s-max-label">5</span>）に ならべよう！
+          </span>
+        </div>
+        <button onclick="startMode1Sort()" class="bg-slate-100 hover:bg-slate-200 border-2 border-slate-400 text-slate-700 text-xs font-black px-2.5 py-1 rounded-lg">
+          やりなおす 🔄
+        </button>
+      </div>
+
+      <!-- 上部：並べるスロット -->
+      <div id="m1s-drop-zone" class="bg-teal-50/90 rounded-2xl p-2.5 border-3 border-teal-400 space-y-1.5 transition-all">
+        <div class="text-xs font-black text-teal-900 flex items-center justify-between px-1">
+          <span>✨ ならべた じゅんばん（つぎは「<span id="m1s-next-hint" class="text-sm text-rose-600 underline">1</span>」だよ）</span>
+          <span id="m1s-progress-text" class="bg-white border border-teal-300 px-2 py-0.2 rounded-full">0 / 5</span>
+        </div>
+        <div id="m1s-slots-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2">
+          <!-- JS生成 -->
+        </div>
+      </div>
+
+      <!-- 下部：シャッフルされたカードプール -->
+      <div class="bg-white rounded-2xl p-2.5 border-3 border-slate-300 shadow-sm space-y-1.5">
+        <div class="text-xs font-black text-slate-600 text-center">
+          👇 ちいさい カードを タップするか、うえの わくまで ゆびで スライドしてね！
+        </div>
+        <div id="m1s-pool-grid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-2.5">
+          <!-- JS生成 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 3. モード2：サブメニュー ==================== -->
+    <section id="screen-mode2-menu" class="hidden space-y-3 animate-pop">
+      <div class="bg-white rounded-2xl p-3.5 border-3 border-sky-400 text-center shadow-sm space-y-2">
+        <div>
+          <h2 class="text-lg sm:text-xl font-black text-sky-800">🔗 2つを くみあわせる（ペアあわせ）</h2>
+          <p class="text-xs font-bold text-slate-500">だしかた と くみあわせを えらんでね</p>
+        </div>
+
+        <!-- 出題順切り替え -->
+        <div class="max-w-sm mx-auto bg-sky-50 p-2 rounded-xl border-2 border-sky-300">
+          <div class="text-[11px] font-black text-sky-900 mb-1">📋 もんだいの だしかた</div>
+          <div class="grid grid-cols-2 gap-1.5">
+            <button onclick="setM2Order('sequential')" data-m2order="sequential" class="m2-order-btn py-1.5 px-2 rounded-lg font-black text-xs sm:text-sm border-2 transition flex items-center justify-center gap-1">
+              <span>🔢</span>
+              <span>じゅんばん（1〜）</span>
+            </button>
+            <button onclick="setM2Order('random')" data-m2order="random" class="m2-order-btn py-1.5 px-2 rounded-lg font-black text-xs sm:text-sm border-2 transition flex items-center justify-center gap-1">
+              <span>🎲</span>
+              <span>ランダム</span>
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- ミックス挑戦ボタン -->
+      <button onclick="startMode2('random')" class="btn-3d w-full bg-sky-500 hover:bg-sky-400 border-3 border-sky-700 text-white font-black py-2.5 rounded-xl shadow-[0_4px_0_#075985] text-sm sm:text-base">
+        🎲 ぜんぶ ミックスで チャレンジ！
+      </button>
+
+      <!-- ペアパターン選択カード（コンパクト2列×3行） -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        <button onclick="startMode2('kazu_to_suuji')" class="game-card p-3 flex items-center justify-between text-left">
+          <div>
+            <span class="text-[11px] font-black text-sky-800 bg-sky-100 border border-sky-300 px-2 py-0.2 rounded-full">🍎 ⇄ 🔢</span>
+            <div class="text-sm sm:text-base font-black text-slate-800 mt-0.5">かず ➔ すうじ</div>
+            <div class="text-[11px] font-bold text-slate-500">りんごを かぞえて、おなじ すうじを えらぼう</div>
+          </div>
+          <span class="text-xl text-sky-600">▶</span>
+        </button>
+
+        <button onclick="startMode2('suuji_to_kazu')" class="game-card p-3 flex items-center justify-between text-left">
+          <div>
+            <span class="text-[11px] font-black text-sky-800 bg-sky-100 border border-sky-300 px-2 py-0.2 rounded-full">🔢 ⇄ 🍎</span>
+            <div class="text-sm sm:text-base font-black text-slate-800 mt-0.5">すうじ ➔ かず</div>
+            <div class="text-[11px] font-bold text-slate-500">すうじを みて、ただしい かずの りんごを えらぼう</div>
+          </div>
+          <span class="text-xl text-sky-600">▶</span>
+        </button>
+
+        <button onclick="startMode2('kazu_to_kotoba')" class="game-card p-3 flex items-center justify-between text-left">
+          <div>
+            <span class="text-[11px] font-black text-sky-800 bg-sky-100 border border-sky-300 px-2 py-0.2 rounded-full">🍎 ⇄ 🗣️</span>
+            <div class="text-sm sm:text-base font-black text-slate-800 mt-0.5">かず ➔ ことば</div>
+            <div class="text-[11px] font-bold text-slate-500">りんごを かぞえて、よみかた（おと）を えらぼう</div>
+          </div>
+          <span class="text-xl text-sky-600">▶</span>
+        </button>
+
+        <button onclick="startMode2('kotoba_to_kazu')" class="game-card p-3 flex items-center justify-between text-left">
+          <div>
+            <span class="text-[11px] font-black text-sky-800 bg-sky-100 border border-sky-300 px-2 py-0.2 rounded-full">🗣️ ⇄ 🍎</span>
+            <div class="text-sm sm:text-base font-black text-slate-800 mt-0.5">ことば ➔ かず</div>
+            <div class="text-[11px] font-bold text-slate-500">ことばを きいて、ただしい かずの りんごを えらぼう</div>
+          </div>
+          <span class="text-xl text-sky-600">▶</span>
+        </button>
+
+        <button onclick="startMode2('suuji_to_kotoba')" class="game-card p-3 flex items-center justify-between text-left">
+          <div>
+            <span class="text-[11px] font-black text-sky-800 bg-sky-100 border border-sky-300 px-2 py-0.2 rounded-full">🔢 ⇄ 🗣️</span>
+            <div class="text-sm sm:text-base font-black text-slate-800 mt-0.5">すうじ ➔ ことば</div>
+            <div class="text-[11px] font-bold text-slate-500">すうじを みて、よみかた（おと）を えらぼう</div>
+          </div>
+          <span class="text-xl text-sky-600">▶</span>
+        </button>
+
+        <button onclick="startMode2('kotoba_to_suuji')" class="game-card p-3 flex items-center justify-between text-left">
+          <div>
+            <span class="text-[11px] font-black text-sky-800 bg-sky-100 border border-sky-300 px-2 py-0.2 rounded-full">🗣️ ⇄ 🔢</span>
+            <div class="text-sm sm:text-base font-black text-slate-800 mt-0.5">ことば ➔ すうじ</div>
+            <div class="text-[11px] font-bold text-slate-500">ことばを きいて、おなじ すうじを えらぼう</div>
+          </div>
+          <span class="text-xl text-sky-600">▶</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 4. モード2：クイズプレイ画面（1画面コンパクト設計） ==================== -->
+    <section id="screen-mode2-play" class="hidden space-y-2.5 animate-pop">
+      <div class="bg-white rounded-xl px-3 py-1.5 border-2 border-slate-300 flex items-center justify-between gap-2">
+        <div class="flex items-center gap-1">
+          <span id="m2-mode-badge" class="text-xs font-black bg-sky-100 border border-sky-400 text-sky-900 px-2 py-0.5 rounded-full whitespace-nowrap">🍎 ➔ 🔢</span>
+          <span id="m2-order-badge" class="text-xs font-black bg-amber-100 border border-amber-400 text-amber-900 px-2 py-0.5 rounded-full whitespace-nowrap">🔢 じゅんばん</span>
+        </div>
+        <div class="flex-1 bg-slate-200 h-2.5 rounded-full overflow-hidden border border-slate-300">
+          <div id="m2-progress-bar" class="bg-sky-500 h-full transition-all duration-300" style="width: 20%"></div>
+        </div>
+        <span id="m2-progress-text" class="text-xs sm:text-sm font-black text-slate-700 whitespace-nowrap">1 / 5 もん</span>
+      </div>
+
+      <!-- おだいカード -->
+      <div class="bg-white rounded-2xl p-3 sm:p-4 border-3 border-sky-500 shadow-sm text-center space-y-2">
+        <div class="flex items-center justify-center gap-2">
+          <span id="m2-prompt-label" class="text-sm sm:text-base font-black text-sky-900">
+            これと おなじ 「すうじ」は どれかな？
+          </span>
+          <button onclick="replayMode2Prompt()" class="bg-sky-100 hover:bg-sky-200 border border-sky-400 text-sky-900 text-xs font-black px-2 py-0.5 rounded-full">
+            🔊 もういちど
+          </button>
+        </div>
+        <div id="m2-prompt-card" class="min-h-[96px] sm:min-h-[115px] flex items-center justify-center bg-sky-50/70 rounded-xl p-2.5 border-2 border-sky-200 cursor-pointer max-w-md mx-auto">
+          <!-- JS生成 -->
+        </div>
+      </div>
+
+      <!-- 選択肢グリッド（4択も横2列×2段で1画面に余裕で収まる） -->
+      <div id="m2-choices-grid" class="grid grid-cols-2 gap-2.5 sm:gap-3">
+        <!-- JS生成 -->
+      </div>
+    </section>
+
+    <!-- ==================== 5. モード3：サブメニュー ==================== -->
+    <section id="screen-mode3-menu" class="hidden space-y-3 animate-pop">
+      <div class="bg-white rounded-2xl p-4 border-3 border-amber-400 text-center shadow-sm">
+        <h2 class="text-lg sm:text-xl font-black text-amber-800 mb-0.5">👑 3つを くみあわせる（3つそろえマスター）</h2>
+        <p class="text-xs font-bold text-slate-500">「🍎かず」「🗣️ことば」「🔢すうじ」の 3つを そろえよう！</p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- 遊び方A：3つそろえパズル -->
+        <button onclick="startMode3A()" class="game-card p-4 text-left flex flex-col justify-between space-y-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="bg-amber-100 border border-amber-400 text-amber-900 font-black text-xs px-2.5 py-0.5 rounded-full">あそびかた A</span>
+              <span class="text-2xl">🃏</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-black text-slate-800 mb-1">3つそろえ パズル</h3>
+            <p class="text-xs font-bold text-slate-600 leading-relaxed">
+              ならんでいる カードから、おなじ かずの <strong>「かず」「ことば」「すうじ」の 3まい</strong>を タップして そろえよう！
+            </p>
+          </div>
+          <div class="bg-amber-500 border-2 border-amber-700 text-white font-black py-2 rounded-xl text-center text-xs sm:text-sm">
+            パズルを はじめる ▶
+          </div>
+        </button>
+
+        <!-- 遊び方B：3つ完成スロット -->
+        <button onclick="startMode3B()" class="game-card p-4 text-left flex flex-col justify-between space-y-3">
+          <div>
+            <div class="flex items-center justify-between mb-1">
+              <span class="bg-orange-100 border border-orange-400 text-orange-900 font-black text-xs px-2.5 py-0.5 rounded-full">あそびかた B</span>
+              <span class="text-2xl">🎰</span>
+            </div>
+            <h3 class="text-base sm:text-lg font-black text-slate-800 mb-1">3つかんせい スロット</h3>
+            <p class="text-xs font-bold text-slate-600 leading-relaxed">
+              3つの わくのうち 1つだけ ヒントが でるよ。のこりの <strong>2つの わくに あてはまる カード</strong>を えらんで 3点セットを かんせいさせよう！
+            </p>
+          </div>
+          <div class="bg-orange-500 border-2 border-orange-700 text-white font-black py-2 rounded-xl text-center text-xs sm:text-sm">
+            スロットを はじめる ▶
+          </div>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 6. モード3A：3つそろえパズル（1画面コンパクト設計） ==================== -->
+    <section id="screen-mode3a" class="hidden space-y-2 animate-pop">
+      <div class="bg-white rounded-xl px-3 py-1.5 border-2 border-slate-300 flex items-center justify-between gap-2 shadow-sm">
+        <div class="text-xs sm:text-sm font-black text-slate-800">
+          おなじ かずの <span class="text-rose-600">🍎かず</span>・<span class="text-sky-600">🗣️ことば</span>・<span class="text-amber-600">🔢すうじ</span> を 3まい えらぼう！
+        </div>
+        <div class="bg-amber-100 border border-amber-400 text-amber-900 font-black px-2.5 py-0.5 rounded-full text-xs whitespace-nowrap">
+          のこり <span id="m3a-remain">3</span> セット
+        </div>
+      </div>
+
+      <!-- 選択中の3スロット表示（コンパクト高さ） -->
+      <div class="bg-amber-50 rounded-xl p-2 border-2 border-amber-300 grid grid-cols-3 gap-2 max-w-xl mx-auto">
+        <div id="m3a-slot-0" class="slot-empty h-14 sm:h-16 flex items-center justify-center text-xs text-slate-500 font-black">1まいめ</div>
+        <div id="m3a-slot-1" class="slot-empty h-14 sm:h-16 flex items-center justify-center text-xs text-slate-500 font-black">2まいめ</div>
+        <div id="m3a-slot-2" class="slot-empty h-14 sm:h-16 flex items-center justify-center text-xs text-slate-500 font-black">3まいめ</div>
+      </div>
+
+      <!-- カードグリッド（スマホ3列・PC4列で全12枚が1画面内にスッと収まる） -->
+      <div id="m3a-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-2 sm:gap-2.5">
+        <!-- JS生成 -->
+      </div>
+    </section>
+
+    <!-- ==================== 7. モード3B：3つ完成スロット（1画面コンパクト設計） ==================== -->
+    <section id="screen-mode3b" class="hidden space-y-2.5 animate-pop">
+      <div class="bg-white rounded-xl px-2.5 py-1.5 border-2 border-slate-300 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-1 flex-wrap">
+          <span class="text-[11px] font-black text-slate-600 mr-0.5">ヒント：</span>
+          <button onclick="setM3BHintType('kazu')" data-m3bhint="kazu" class="m3b-hint-btn px-2 py-0.5 rounded-lg font-black text-xs border-2 transition">🍎 かず</button>
+          <button onclick="setM3BHintType('kotoba')" data-m3bhint="kotoba" class="m3b-hint-btn px-2 py-0.5 rounded-lg font-black text-xs border-2 transition">🗣️ ことば</button>
+          <button onclick="setM3BHintType('suuji')" data-m3bhint="suuji" class="m3b-hint-btn px-2 py-0.5 rounded-lg font-black text-xs border-2 transition">🔢 すうじ</button>
+          <button onclick="setM3BHintType('mix')" data-m3bhint="mix" class="m3b-hint-btn px-2 py-0.5 rounded-lg font-black text-xs border-2 transition">🎲 ミックス</button>
+        </div>
+        <div class="flex items-center gap-2 ml-auto">
+          <div class="w-16 sm:w-24 bg-slate-200 h-2.5 rounded-full overflow-hidden border border-slate-300">
+            <div id="m3b-progress-bar" class="bg-orange-500 h-full transition-all duration-300" style="width: 20%"></div>
+          </div>
+          <span id="m3b-progress-text" class="text-xs sm:text-sm font-black text-slate-700 whitespace-nowrap">1 / 5 もん</span>
+        </div>
+      </div>
+
+      <!-- 3つの枠（かず・ことば・すうじ）横3列統一 -->
+      <div class="bg-white rounded-2xl p-3 border-3 border-orange-400 shadow-sm space-y-2">
+        <div class="text-center text-xs sm:text-sm font-black text-orange-900">
+          「？」の わくを タップして、おなじ かずの カードを いれよう！
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 sm:gap-3">
+          <!-- 枠1：かず -->
+          <div id="m3b-box-kazu" onclick="selectM3BTargetSlot('kazu')" class="rounded-xl p-2 flex flex-col items-center justify-between min-h-[110px] sm:min-h-[125px] transition">
+            <span class="text-[11px] font-black bg-rose-100 border border-rose-300 text-rose-800 px-2 py-0.2 rounded-full">🍎 かず</span>
+            <div id="m3b-val-kazu" class="flex-1 flex items-center justify-center w-full my-1"></div>
+            <span id="m3b-status-kazu" class="text-[11px] font-black"></span>
+          </div>
+
+          <!-- 枠2：ことば -->
+          <div id="m3b-box-kotoba" onclick="selectM3BTargetSlot('kotoba')" class="rounded-xl p-2 flex flex-col items-center justify-between min-h-[110px] sm:min-h-[125px] transition">
+            <span class="text-[11px] font-black bg-sky-100 border border-sky-300 text-sky-800 px-2 py-0.2 rounded-full">🗣️ ことば</span>
+            <div id="m3b-val-kotoba" class="flex-1 flex items-center justify-center w-full my-1"></div>
+            <span id="m3b-status-kotoba" class="text-[11px] font-black"></span>
+          </div>
+
+          <!-- 枠3：すうじ -->
+          <div id="m3b-box-suuji" onclick="selectM3BTargetSlot('suuji')" class="rounded-xl p-2 flex flex-col items-center justify-between min-h-[110px] sm:min-h-[125px] transition">
+            <span class="text-[11px] font-black bg-amber-100 border border-amber-300 text-amber-800 px-2 py-0.2 rounded-full">🔢 すうじ</span>
+            <div id="m3b-val-suuji" class="flex-1 flex items-center justify-center w-full my-1"></div>
+            <span id="m3b-status-suuji" class="text-[11px] font-black"></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- 選択中の枠に入れる候補カードエリア -->
+      <div class="bg-orange-50 rounded-2xl p-3 border-2 border-orange-300 space-y-2">
+        <div id="m3b-choice-label" class="text-center text-xs sm:text-sm font-black text-orange-900">
+          えらぶ カード：
+        </div>
+        <div id="m3b-choices" class="grid grid-cols-3 gap-2 sm:gap-3">
+          <!-- JS生成 -->
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 7.5. モード4：かずを いれよう（1画面2カラム設計） ==================== -->
+    <section id="screen-mode4" class="hidden space-y-2 animate-pop">
+      <!-- 上部バー：おだいタイプ切替＆進捗 -->
+      <div class="bg-white rounded-xl px-2.5 py-1.5 border-2 border-slate-300 flex flex-wrap items-center justify-between gap-1.5 shadow-sm">
+        <div class="flex items-center gap-1 flex-wrap">
+          <span class="text-[11px] font-black text-slate-600 mr-0.5">おだい：</span>
+          <button onclick="setM4PromptType('suuji')" data-m4type="suuji" class="m4-type-btn px-2 py-0.5 rounded-lg font-black text-xs border-2 transition">🔢 すうじ</button>
+          <button onclick="setM4PromptType('kotoba')" data-m4type="kotoba" class="m4-type-btn px-2 py-0.5 rounded-lg font-black text-xs border-2 transition">🗣️ ことば</button>
+          <button onclick="setM4PromptType('kazu')" data-m4type="kazu" class="m4-type-btn px-2 py-0.5 rounded-lg font-black text-xs border-2 transition">🍎 かず</button>
+          <button onclick="setM4PromptType('mix')" data-m4type="mix" class="m4-type-btn px-2 py-0.5 rounded-lg font-black text-xs border-2 transition">🎲 ミックス</button>
+        </div>
+        <div class="flex items-center gap-2 ml-auto">
+          <div class="w-16 sm:w-24 bg-slate-200 h-2.5 rounded-full overflow-hidden border border-slate-300">
+            <div id="m4-progress-bar" class="bg-rose-500 h-full transition-all duration-300" style="width: 20%"></div>
+          </div>
+          <span id="m4-progress-text" class="text-xs font-black text-slate-700 whitespace-nowrap">1 / 5 もん</span>
+        </div>
+      </div>
+
+      <!-- メイン2カラム（手書きレイアウト準拠：左上下2箱 ＋ 中央青矢印 ＋ 右縦長箱） -->
+      <div class="grid grid-cols-[1fr_auto_1fr] items-stretch gap-1.5 sm:gap-3">
+        <!-- 左カラム：上（おだい）＋ 下（いれる はこ） -->
+        <div class="flex flex-col gap-2">
+          <!-- 左上：おだい枠 -->
+          <div onclick="replayMode4Prompt()" class="game-card border-slate-700 p-2 sm:p-2.5 flex flex-col items-center justify-between min-h-[100px] sm:min-h-[115px] cursor-pointer relative">
+            <div class="w-full flex items-center justify-between">
+              <span class="text-[11px] font-black bg-slate-100 border border-slate-300 text-slate-700 px-2 py-0.2 rounded-full">おだい</span>
+              <span class="text-[11px] font-black text-sky-700 bg-sky-50 border border-sky-200 px-1.5 py-0.2 rounded-full">🔊 きく</span>
+            </div>
+            <div id="m4-prompt-display" class="flex-1 flex items-center justify-center w-full py-1">
+              <!-- JS生成 -->
+            </div>
+          </div>
+
+          <!-- 左下：いれる はこ（ドロップ先） -->
+          <div id="m4-left-box" class="bg-white border-3 border-slate-700 rounded-2xl p-2 sm:p-2.5 shadow-[0_4px_0_#94A3B8] flex flex-col justify-between min-h-[155px] sm:min-h-[175px] transition-all">
+            <div class="flex items-center justify-between mb-1">
+              <span class="text-[11px] font-black bg-rose-100 border border-rose-300 text-rose-800 px-2 py-0.2 rounded-full">📥 いれる はこ</span>
+              <button onclick="clearM4LeftBox()" class="text-[10px] font-black text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 border border-slate-300 px-2 py-0.5 rounded-lg active:scale-95">
+                からにする 🔄
+              </button>
+            </div>
+
+            <!-- 入れたりんご（横5列×最大2行の統一構造） -->
+            <div id="m4-left-apples-grid" class="grid grid-cols-5 gap-1 sm:gap-1.5 place-items-center flex-1 content-center py-1 px-1">
+              <!-- JS生成 -->
+            </div>
+
+            <div class="text-center text-[10px] sm:text-[11px] font-bold text-slate-500">
+              りんごを タップすると もどせるよ
+            </div>
+          </div>
+        </div>
+
+        <!-- 中央：右から左への青い矢印 -->
+        <div class="flex flex-col items-center justify-center px-0.5">
+          <div class="mt-16 sm:mt-20 flex flex-col items-center">
+            <svg viewBox="0 0 64 44" class="w-8 h-6 sm:w-12 sm:h-8 drop-shadow-sm">
+              <path d="M26 4 L4 22 L26 40 L26 29 L60 29 L60 15 L26 15 Z" fill="#E0F2FE" stroke="#0284C7" stroke-width="4" stroke-linejoin="round" />
+            </svg>
+            <span class="text-[10px] font-black text-sky-700 mt-0.5 hidden sm:inline">いれる</span>
+          </div>
+        </div>
+
+        <!-- 右カラム：りんごの はこ（ドラッグ＆タップ元） -->
+        <div id="m4-right-box" class="bg-white border-3 border-slate-700 rounded-2xl p-2 sm:p-2.5 shadow-[0_4px_0_#94A3B8] flex flex-col justify-between min-h-[263px] sm:min-h-[298px] transition-all">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-[11px] font-black bg-amber-100 border border-amber-300 text-amber-900 px-2 py-0.2 rounded-full">🍎 りんごの はこ</span>
+            <span class="text-[10px] font-bold text-slate-500 hidden sm:inline">ドラッグ / タップ</span>
+          </div>
+
+          <div id="m4-right-apples-grid" class="grid grid-cols-3 sm:grid-cols-4 gap-1.5 sm:gap-2 place-items-center flex-1 content-center py-1">
+            <!-- JS生成 -->
+          </div>
+
+          <div class="text-center text-[10px] sm:text-[11px] font-bold text-slate-500">
+            ひだりの はこへ うつしてね
+          </div>
+        </div>
+      </div>
+
+      <!-- ヒントメッセージバナー（判定時に表示） -->
+      <div id="m4-hint-banner" class="hidden rounded-xl px-3 py-2 border-3 text-center font-black text-sm sm:text-base animate-pop">
+        <!-- JS生成 -->
+      </div>
+
+      <!-- 下部アクションボタン（「できた！」 / 「つぎの もんだいへ」） -->
+      <div class="pt-0.5">
+        <button id="m4-check-btn" onclick="checkMode4Answer()" class="btn-3d w-full bg-emerald-500 hover:bg-emerald-400 border-3 border-emerald-700 text-white font-black py-2.5 sm:py-3 rounded-2xl shadow-[0_4px_0_#065F46] text-base sm:text-lg flex items-center justify-center gap-2">
+          <span>✨ できた！</span>
+        </button>
+        <button id="m4-next-btn" onclick="nextMode4Question()" class="hidden btn-3d w-full bg-sky-500 hover:bg-sky-400 border-3 border-sky-700 text-white font-black py-2.5 sm:py-3 rounded-2xl shadow-[0_4px_0_#075985] text-base sm:text-lg flex items-center justify-center gap-2">
+          <span>つぎの もんだいへ ➡</span>
+        </button>
+      </div>
+    </section>
+
+    <!-- ==================== 8. リザルト（はなまる）画面 ==================== -->
+    <section id="screen-result" class="hidden space-y-4 animate-pop text-center">
+      <div class="bg-white rounded-3xl p-5 sm:p-6 border-4 border-amber-400 shadow-lg max-w-md mx-auto space-y-4">
+        <div class="w-28 h-28 mx-auto relative flex items-center justify-center">
+          <svg viewBox="0 0 200 200" class="w-full h-full">
+            <path class="hanamaru-path" fill="none" stroke="#F43F5E" stroke-width="9" stroke-linecap="round"
+              d="M100,25 C115,5 145,15 145,40 C170,35 185,65 165,85 C185,105 170,135 145,130 C145,155 115,165 100,145 C85,165 55,155 55,130 C30,135 15,105 35,85 C15,65 30,35 55,40 C55,15 85,5 100,25 Z" />
+            <path class="hanamaru-path" style="animation-delay: 0.25s" fill="none" stroke="#F43F5E" stroke-width="8" stroke-linecap="round"
+              d="M100,85 C108,85 112,95 105,102 C95,110 80,100 82,85 C85,68 108,62 120,75 C135,90 125,118 102,122 C75,126 58,102 65,75" />
+          </svg>
+        </div>
+
+        <div class="space-y-1">
+          <h2 class="text-xl sm:text-2xl font-black text-rose-500">たいへん よくできました！</h2>
+          <p id="result-subtitle" class="text-slate-700 font-extrabold text-sm sm:text-base">
+            5もん クリア！すごいね！
+          </p>
+        </div>
+
+        <div class="flex items-center justify-center gap-2 text-3xl">
+          ⭐⭐⭐
+        </div>
+
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button id="btn-retry" class="btn-3d bg-amber-500 hover:bg-amber-400 border-2 border-amber-700 text-white font-black py-2.5 px-4 rounded-xl shadow-[0_4px_0_#92400E] text-sm sm:text-base">
+            🔄 もういちど
+          </button>
+          <button onclick="goHome()" class="btn-3d bg-slate-100 hover:bg-slate-200 border-2 border-slate-400 text-slate-800 font-black py-2.5 px-4 rounded-xl shadow-[0_4px_0_#64748B] text-sm sm:text-base">
+            🏠 タイトルへ
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== フィードバックオーバーレイ ==================== -->
+  <div id="feedback-overlay" class="pointer-events-none fixed inset-0 z-50 flex items-center justify-center hidden">
+    <div id="feedback-badge" class="bg-white border-4 px-7 py-4 rounded-3xl shadow-2xl flex flex-col items-center gap-1.5 max-w-xs text-center">
+      <span id="feedback-emoji" class="text-5xl">⭕</span>
+      <span id="feedback-text" class="text-xl font-black">せいかい！</span>
+      <div id="feedback-visual" class="w-full flex items-center justify-center empty:hidden"></div>
+    </div>
+  </div>
+
+  <footer class="text-center py-1.5 text-[11px] font-bold text-slate-400">
+    かず・ことば・すうじ
+  </footer>
+
+  <script>
+    /* =====================================================================
+       1. データ定義（すべてひらがな）
+    ===================================================================== */
+    const NUMBER_DATA = {
+      1:  { digit: '1',  word: 'いち',   speech: 'いち' },
+      2:  { digit: '2',  word: 'に',     speech: 'に' },
+      3:  { digit: '3',  word: 'さん',   speech: 'さん' },
+      4:  { digit: '4',  word: 'よん',   speech: 'よん' },
+      5:  { digit: '5',  word: 'ご',     speech: 'ご' },
+      6:  { digit: '6',  word: 'ろく',   speech: 'ろく' },
+      7:  { digit: '7',  word: 'なな',   speech: 'なな' },
+      8:  { digit: '8',  word: 'はち',   speech: 'はち' },
+      9:  { digit: '9',  word: 'きゅう', speech: 'きゅう' },
+      10: { digit: '10', word: 'じゅう', speech: 'じゅう' }
+    };
+
+    const APPLE_EMOJI = '🍎';
+
+    /* =====================================================================
+       2. アプリケーション状態管理
+    ===================================================================== */
+    const state = {
+      maxRange: 5,
+      wordDisplay: 'text', // 'text' | 'audio'
+      soundEnabled: true,
+      currentScreen: 'home',
+
+      // モード1
+      m1Target: 'kazu',
+      m1AutoTimer: null,
+      m1SortNextExpected: 1,
+      m1SortPool: [],
+      m1SortLocked: false,
+      m1DragActive: false,
+
+      // モード2
+      m2Order: 'sequential',
+      m2Pattern: 'kazu_to_suuji',
+      m2Questions: [],
+      m2Index: 0,
+      m2Score: 0,
+      m2Locked: false,
+
+      // モード3A
+      m3aCards: [],
+      m3aSelected: [],
+      m3aRemainingSets: 0,
+      m3aLocked: false,
+
+      // モード3B
+      m3bHintType: 'mix', // 'kazu' | 'kotoba' | 'suuji' | 'mix'
+      m3bQuestions: [],
+      m3bIndex: 0,
+      m3bTargetNumber: 1,
+      m3bGivenType: 'suuji',
+      m3bFilled: { kazu: false, kotoba: false, suuji: false },
+      m3bActiveSlot: null,
+      m3bScore: 0,
+      m3bLocked: false,
+
+      // モード4（かずを いれよう）
+      m4PromptType: 'suuji', // 'suuji' | 'kotoba' | 'kazu' | 'mix'
+      m4Questions: [],
+      m4Index: 0,
+      m4Score: 0,
+      m4RightPoolCount: 10,
+      m4PlacedCount: 0,
+      m4QuestionSolved: false,
+      m4DragActive: false
+    };
+
+    /* =====================================================================
+       3. Web Audio API & Web Speech API
+    ===================================================================== */
+    let audioCtx = null;
+
+    function initAudioContext() {
+      if (!audioCtx) {
+        const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+        if (AudioContextClass) audioCtx = new AudioContextClass();
+      }
+      if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume();
+    }
+
+    function playCorrectSound() {
+      if (!state.soundEnabled) return;
+      initAudioContext();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      [659.25, 880.00].forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.13);
+        gain.gain.setValueAtTime(0.001, now + idx * 0.13);
+        gain.gain.exponentialRampToValueAtTime(0.22, now + idx * 0.13 + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.13 + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.13);
+        osc.stop(now + idx * 0.13 + 0.46);
+      });
+    }
+
+    function playWrongSound() {
+      if (!state.soundEnabled) return;
+      initAudioContext();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      [0, 0.18].forEach((offset) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(165, now + offset);
+        gain.gain.setValueAtTime(0.001, now + offset);
+        gain.gain.exponentialRampToValueAtTime(0.18, now + offset + 0.02);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + offset + 0.15);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + offset);
+        osc.stop(now + offset + 0.16);
+      });
+    }
+
+    function playPopSound(pitch = 520) {
+      if (!state.soundEnabled) return;
+      initAudioContext();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(pitch, now);
+      osc.frequency.exponentialRampToValueAtTime(pitch * 1.25, now + 0.08);
+      gain.gain.setValueAtTime(0.12, now);
+      gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.1);
+    }
+
+    function playFanfareSound() {
+      if (!state.soundEnabled) return;
+      initAudioContext();
+      if (!audioCtx) return;
+      const now = audioCtx.currentTime;
+      const melody = [
+        { f: 523.25, t: 0.0, d: 0.15 },
+        { f: 659.25, t: 0.15, d: 0.15 },
+        { f: 783.99, t: 0.30, d: 0.15 },
+        { f: 1046.50, t: 0.48, d: 0.55 }
+      ];
+      melody.forEach(n => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(n.f, now + n.t);
+        gain.gain.setValueAtTime(0.2, now + n.t);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + n.t + n.d);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + n.t);
+        osc.stop(now + n.t + n.d + 0.02);
+      });
+    }
+
+    function speakText(text, rate = 0.95) {
+      if (!state.soundEnabled) return;
+      if (!('speechSynthesis' in window)) return;
+      window.speechSynthesis.cancel();
+      const utter = new SpeechSynthesisUtterance(text);
+      utter.lang = 'ja-JP';
+      utter.rate = rate;
+      utter.pitch = 1.1;
+      window.speechSynthesis.speak(utter);
+    }
+
+    function speakNumber(num) {
+      const data = NUMBER_DATA[num];
+      if (data) speakText(data.speech, 0.9);
+    }
+
+    function toggleSound() {
+      state.soundEnabled = !state.soundEnabled;
+      const icon = document.getElementById('sound-icon');
+      const btn = document.getElementById('btn-sound');
+
+      if (state.soundEnabled) {
+        icon.textContent = '🔊';
+        btn.className = 'flex items-center gap-1 bg-emerald-100 hover:bg-emerald-200 text-emerald-900 border-2 border-emerald-400 font-black px-2.5 py-1 rounded-xl text-xs transition active:scale-95';
+        playPopSound(600);
+      } else {
+        icon.textContent = '🔇';
+        btn.className = 'flex items-center gap-1 bg-slate-200 text-slate-500 border-2 border-slate-400 font-black px-2.5 py-1 rounded-xl text-xs transition active:scale-95';
+        if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      }
+    }
+
+    /* =====================================================================
+       4. 共通レンダリングヘルパー（5のまとまり統一グリッド・ことば・すうじ）
+    ===================================================================== */
+    function renderKazuHTML(count, sizeMode = 'normal', idPrefix = '') {
+      const gridModifier = sizeMode === 'large' ? 'large' : sizeMode === 'compact' ? 'compact' : '';
+      const emojiSizeClass =
+        sizeMode === 'large'
+          ? 'text-2xl sm:text-3xl'
+          : sizeMode === 'compact'
+          ? 'text-base sm:text-lg'
+          : 'text-lg sm:text-xl';
+
+      let cells = '';
+      for (let i = 1; i <= count; i++) {
+        const idAttr = idPrefix ? `id="${idPrefix}-${i}"` : '';
+        cells += `<div ${idAttr} class="apple-cell ${emojiSizeClass}">${APPLE_EMOJI}</div>`;
+      }
+
+      return `<div class="apple-five-grid ${gridModifier}">${cells}</div>`;
+    }
+
+    function renderKotobaHTML(num, large = false) {
+      const data = NUMBER_DATA[num];
+      if (state.wordDisplay === 'audio') {
+        return `
+          <div class="flex flex-col items-center justify-center gap-1">
+            <div class="w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-sky-500 border-2 border-sky-700 text-white flex items-center justify-center shadow-sm text-xl sm:text-2xl">
+              🔊
+            </div>
+            <span class="text-[11px] font-black text-sky-900 bg-sky-100 border border-sky-300 px-2 py-0.2 rounded-full">おとを きく</span>
+          </div>
+        `;
+      } else {
+        const textSize = large ? 'text-3xl sm:text-4xl' : 'text-2xl sm:text-3xl';
+        return `
+          <div class="flex flex-col items-center justify-center gap-1">
+            <span class="${textSize} font-black text-sky-800 tracking-wider leading-none">${data.word}</span>
+            <span class="inline-flex items-center gap-0.5 text-[10px] font-black text-sky-800 bg-sky-100 border border-sky-300 px-2 py-0.2 rounded-full">
+              🔊 きく
+            </span>
+          </div>
+        `;
+      }
+    }
+
+    function renderSuujiHTML(num, large = false) {
+      const textSize = large ? 'text-5xl sm:text-6xl' : 'text-4xl sm:text-5xl';
+      return `<span class="${textSize} font-black text-amber-600 leading-none">${num}</span>`;
+    }
+
+    function showFeedback(isCorrect, customText = null, callback = null, visualHTML = '') {
+      const overlay = document.getElementById('feedback-overlay');
+      const badge = document.getElementById('feedback-badge');
+      const emoji = document.getElementById('feedback-emoji');
+      const text = document.getElementById('feedback-text');
+      const visual = document.getElementById('feedback-visual');
+
+      visual.innerHTML = visualHTML || '';
+      overlay.classList.remove('hidden');
+
+      if (isCorrect) {
+        playCorrectSound();
+        badge.className = 'bg-white border-4 border-rose-500 px-7 py-4 rounded-3xl shadow-2xl flex flex-col items-center gap-1.5 max-w-xs text-center animate-pop';
+        emoji.textContent = '⭕';
+        text.textContent = customText || 'せいかい！';
+        text.className = 'text-xl font-black text-rose-600';
+      } else {
+        playWrongSound();
+        badge.className = 'bg-white border-4 border-sky-500 px-7 py-4 rounded-3xl shadow-2xl flex flex-col items-center gap-1.5 max-w-xs text-center animate-shake';
+        emoji.textContent = '💦';
+        text.textContent = customText || 'もういちど！';
+        text.className = 'text-lg sm:text-xl font-black text-sky-700';
+      }
+
+      const duration = isCorrect ? 800 : (visualHTML ? 1150 : 650);
+      setTimeout(() => {
+        overlay.classList.add('hidden');
+        visual.innerHTML = '';
+        if (callback) callback();
+      }, duration);
+    }
+
+    /* =====================================================================
+       5. 画面遷移・設定管理
+    ===================================================================== */
+    function showScreen(screenId, titleText = 'かず・ことば・すうじ') {
+      const screens = [
+        'screen-home',
+        'screen-mode1-menu', 'screen-mode1-view', 'screen-mode1-sort',
+        'screen-mode2-menu', 'screen-mode2-play',
+        'screen-mode3-menu', 'screen-mode3a', 'screen-mode3b',
+        'screen-mode4',
+        'screen-result'
+      ];
+      screens.forEach(id => document.getElementById(id).classList.add('hidden'));
+      document.getElementById(screenId).classList.remove('hidden');
+      document.getElementById('header-title').innerHTML = titleText;
+
+      const btnHome = document.getElementById('btn-home');
+      if (screenId === 'screen-home') {
+        btnHome.classList.add('hidden');
+        btnHome.classList.remove('flex');
+      } else {
+        btnHome.classList.remove('hidden');
+        btnHome.classList.add('flex');
+      }
+      state.currentScreen = screenId;
+    }
+
+    function goHome() {
+      stopM1AutoCount();
+      cleanupM1Drag();
+      cleanupM4Drag();
+      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+      playPopSound(450);
+      showScreen('screen-home', '<span class="text-lg sm:text-xl">🍎</span><span>かず・ことば・すうじ</span>');
+    }
+
+    function setRange(maxNum) {
+      state.maxRange = maxNum;
+      playPopSound(500 + maxNum * 20);
+      document.querySelectorAll('.range-btn').forEach(btn => {
+        const isSelected = Number(btn.dataset.range) === maxNum;
+        btn.className = isSelected
+          ? 'range-btn px-2 py-0.5 rounded-lg font-black text-xs bg-amber-500 text-white shadow-sm transition'
+          : 'range-btn px-2 py-0.5 rounded-lg font-black text-xs text-amber-900 hover:bg-amber-200/70 transition';
+      });
+
+      // 現在プレイ中の画面があれば即座に反映
+      if (state.currentScreen === 'screen-mode1-view') renderM1ViewCards();
+      if (state.currentScreen === 'screen-mode1-sort') startMode1Sort();
+      if (state.currentScreen === 'screen-mode2-play') startMode2(state.m2Pattern);
+      if (state.currentScreen === 'screen-mode3a') startMode3A();
+      if (state.currentScreen === 'screen-mode3b') startMode3B();
+      if (state.currentScreen === 'screen-mode4') startMode4();
+    }
+
+    function setWordDisplay(mode) {
+      state.wordDisplay = mode;
+      playPopSound(560);
+      document.querySelectorAll('.wmode-btn').forEach(btn => {
+        const isSelected = btn.dataset.wmode === mode;
+        btn.className = isSelected
+          ? 'wmode-btn px-2 py-0.5 rounded-lg font-black text-xs bg-sky-500 text-white shadow-sm transition'
+          : 'wmode-btn px-2 py-0.5 rounded-lg font-black text-xs text-sky-900 hover:bg-sky-200/70 transition';
+      });
+
+      if (state.currentScreen === 'screen-mode1-view') renderM1ViewCards();
+      if (state.currentScreen === 'screen-mode1-sort') renderM1SortBoard();
+      if (state.currentScreen === 'screen-mode2-play') renderMode2Question();
+      if (state.currentScreen === 'screen-mode3a') renderMode3A();
+      if (state.currentScreen === 'screen-mode3b') renderMode3B();
+      if (state.currentScreen === 'screen-mode4') renderMode4Prompt();
+    }
+
+    /* =====================================================================
+       6. モード1：1つずつ まなぶ
+    ===================================================================== */
+    const M1_TARGET_META = {
+      kazu:   { label: '🍎 かず',   badgeClass: 'bg-rose-100 border-2 border-rose-400 text-rose-900',    cardTypeClass: 'card-kazu' },
+      kotoba: { label: '🗣️ ことば', badgeClass: 'bg-sky-100 border-2 border-sky-400 text-sky-900',      cardTypeClass: 'card-kotoba' },
+      suuji:  { label: '🔢 すうじ', badgeClass: 'bg-amber-100 border-2 border-amber-400 text-amber-900', cardTypeClass: 'card-suuji' }
+    };
+
+    function openMode1Menu() {
+      stopM1AutoCount();
+      cleanupM1Drag();
+      playPopSound(600);
+      selectM1Target(state.m1Target);
+      showScreen('screen-mode1-menu', '<span class="text-lg">👆</span><span>1つずつ まなぶ</span>');
+    }
+
+    function selectM1Target(targetKey) {
+      state.m1Target = targetKey;
+      playPopSound(530);
+      document.querySelectorAll('.m1-target-btn').forEach(btn => {
+        const isSelected = btn.dataset.m1target === targetKey;
+        btn.className = isSelected
+          ? 'm1-target-btn py-2.5 px-2 rounded-xl font-black text-xs sm:text-sm border-3 bg-emerald-500 text-white border-emerald-700 shadow-sm transition flex flex-col items-center gap-0.5'
+          : 'm1-target-btn py-2.5 px-2 rounded-xl font-black text-xs sm:text-sm border-3 bg-slate-50 text-slate-700 border-slate-300 hover:bg-emerald-50 transition flex flex-col items-center gap-0.5';
+      });
+    }
+
+    // --- スタイル2：並べ替え（タップ＆ドラッグ＆ドロップ両対応） ---
+    function cleanupM1Drag() {
+      state.m1DragActive = false;
+      document.querySelectorAll('.drag-floating-clone').forEach(el => el.remove());
+      const dropZone = document.getElementById('m1s-drop-zone');
+      if (dropZone) dropZone.classList.remove('drop-zone-hover');
+      document.querySelectorAll('.slot-drop-hover').forEach(el => el.classList.remove('slot-drop-hover'));
+    }
+
+    function startMode1Sort() {
+      stopM1AutoCount();
+      cleanupM1Drag();
+      playPopSound(620);
+      const meta = M1_TARGET_META[state.m1Target];
+
+      state.m1SortNextExpected = 1;
+      state.m1SortLocked = false;
+
+      const items = [];
+      for (let i = 1; i <= state.maxRange; i++) {
+        items.push({ num: i, placed: false, wrongTried: false });
+      }
+      state.m1SortPool = shuffleArray(items);
+
+      const badge = document.getElementById('m1s-target-badge');
+      badge.textContent = meta.label;
+      badge.className = `${meta.badgeClass} font-black text-xs px-2.5 py-0.5 rounded-full`;
+      document.getElementById('m1s-max-label').textContent = state.maxRange;
+
+      showScreen('screen-mode1-sort', `<span class="text-lg">🔀</span><span>じゅんばんに ならべかえ</span>`);
+      renderM1SortBoard();
+    }
+
+    function renderM1SortBoard() {
+      const placedCount = state.m1SortNextExpected - 1;
+      document.getElementById('m1s-progress-text').textContent = `${placedCount} / ${state.maxRange}`;
+
+      const nextHintEl = document.getElementById('m1s-next-hint');
+      if (state.m1SortNextExpected > state.maxRange) {
+        nextHintEl.textContent = 'かんせい！';
+      } else if (state.m1Target === 'kazu') {
+        nextHintEl.textContent = `りんご ${state.m1SortNextExpected}こ`;
+      } else if (state.m1Target === 'kotoba') {
+        nextHintEl.textContent = state.wordDisplay === 'audio' ? 'おとを きいてね' : NUMBER_DATA[state.m1SortNextExpected].word;
+      } else {
+        nextHintEl.textContent = `${state.m1SortNextExpected}`;
+      }
+
+      const meta = M1_TARGET_META[state.m1Target];
+
+      // 上部スロット（1ばんめ〜Nばんめ）
+      const slotsGrid = document.getElementById('m1s-slots-grid');
+      slotsGrid.innerHTML = '';
+      for (let i = 1; i <= state.maxRange; i++) {
+        const slot = document.createElement('div');
+        slot.id = `m1s-slot-${i}`;
+        const isFilled = i < state.m1SortNextExpected;
+        const isNext = i === state.m1SortNextExpected;
+
+        if (isFilled) {
+          slot.className = `game-card ${meta.cardTypeClass} p-2 min-h-[88px] sm:min-h-[96px] flex flex-col items-center justify-between animate-pop cursor-pointer`;
+          slot.innerHTML = `
+            <span class="text-[10px] font-black bg-teal-100 border border-teal-400 text-teal-900 px-2 py-0.2 rounded-full">${i}ばんめ</span>
+            <div class="flex-1 flex items-center justify-center w-full py-0.5">${renderM1ElementContent(i, 'compact')}</div>
+          `;
+          slot.onclick = () => speakNumber(i);
+        } else {
+          slot.className = isNext
+            ? 'slot-target-active p-2 min-h-[88px] sm:min-h-[96px] flex flex-col items-center justify-center gap-0.5 transition-all'
+            : 'slot-empty p-2 min-h-[88px] sm:min-h-[96px] flex flex-col items-center justify-center gap-0.5 opacity-75 transition-all';
+          slot.innerHTML = `
+            <span class="text-[10px] font-black ${isNext ? 'text-orange-700' : 'text-slate-600'}">${i}ばんめ</span>
+            <span class="text-2xl font-black ${isNext ? 'text-orange-500' : 'text-slate-400'}">？</span>
+          `;
+        }
+        slotsGrid.appendChild(slot);
+      }
+
+      // 下部シャッフルプール（タップ・ドラッグ＆ドロップ両対応）
+      const poolGrid = document.getElementById('m1s-pool-grid');
+      poolGrid.innerHTML = '';
+      state.m1SortPool.forEach(item => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.id = `m1s-pool-card-${item.num}`;
+        if (item.placed) {
+          btn.className = 'slot-empty p-2 min-h-[92px] sm:min-h-[100px] flex items-center justify-center opacity-45 cursor-default';
+          btn.innerHTML = '<span class="text-xl">✅</span>';
+          btn.disabled = true;
+        } else if (item.wrongTried) {
+          btn.className = `game-card ${meta.cardTypeClass} p-2 min-h-[92px] sm:min-h-[100px] flex items-center justify-center opacity-40 cursor-not-allowed pointer-events-none`;
+          btn.innerHTML = renderM1ElementContent(item.num, 'normal');
+          btn.disabled = true;
+        } else {
+          btn.className = `game-card draggable-sort-card ${meta.cardTypeClass} p-2 min-h-[92px] sm:min-h-[100px] flex items-center justify-center`;
+          btn.innerHTML = renderM1ElementContent(item.num, 'normal');
+          attachM1SortDragAndTap(btn, item);
+        }
+        poolGrid.appendChild(btn);
+      });
+    }
+
+    function attachM1SortDragAndTap(btn, item) {
+      let startX = 0;
+      let startY = 0;
+      let isDragging = false;
+      let floatingClone = null;
+      let activePointerId = null;
+
+      const dropZone = document.getElementById('m1s-drop-zone');
+
+      const isOverDropArea = (clientX, clientY) => {
+        if (!dropZone) return false;
+        const rect = dropZone.getBoundingClientRect();
+        const margin = 24;
+        return (
+          clientX >= rect.left - margin &&
+          clientX <= rect.right + margin &&
+          clientY >= rect.top - margin &&
+          clientY <= rect.bottom + margin
+        );
+      };
+
+      const updateDropHoverState = (over) => {
+        const nextSlot = document.getElementById(`m1s-slot-${state.m1SortNextExpected}`);
+        if (over) {
+          dropZone.classList.add('drop-zone-hover');
+          if (nextSlot) nextSlot.classList.add('slot-drop-hover');
+        } else {
+          dropZone.classList.remove('drop-zone-hover');
+          if (nextSlot) nextSlot.classList.remove('slot-drop-hover');
+        }
+      };
+
+      const finishInteraction = () => {
+        if (floatingClone) {
+          floatingClone.remove();
+          floatingClone = null;
+        }
+        btn.classList.remove('dragging-origin');
+        updateDropHoverState(false);
+        state.m1DragActive = false;
+        activePointerId = null;
+      };
+
+      btn.addEventListener('pointerdown', (e) => {
+        if (state.m1SortLocked || item.placed || item.wrongTried || state.m1DragActive) return;
+        if (e.button !== undefined && e.button !== 0) return;
+
+        activePointerId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        isDragging = false;
+
+        try {
+          btn.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      });
+
+      btn.addEventListener('pointermove', (e) => {
+        if (activePointerId !== e.pointerId) return;
+
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+
+        if (!isDragging && Math.hypot(dx, dy) > 8) {
+          isDragging = true;
+          state.m1DragActive = true;
+          playPopSound(480);
+
+          const rect = btn.getBoundingClientRect();
+          floatingClone = btn.cloneNode(true);
+          floatingClone.id = '';
+          floatingClone.classList.add('drag-floating-clone');
+          floatingClone.style.width = `${rect.width}px`;
+          floatingClone.style.height = `${rect.height}px`;
+          floatingClone.style.left = `${e.clientX}px`;
+          floatingClone.style.top = `${e.clientY}px`;
+          document.body.appendChild(floatingClone);
+
+          btn.classList.add('dragging-origin');
+        }
+
+        if (isDragging && floatingClone) {
+          floatingClone.style.left = `${e.clientX}px`;
+          floatingClone.style.top = `${e.clientY}px`;
+          updateDropHoverState(isOverDropArea(e.clientX, e.clientY));
+        }
+      });
+
+      btn.addEventListener('pointerup', (e) => {
+        if (activePointerId !== e.pointerId) return;
+        try {
+          btn.releasePointerCapture(e.pointerId);
+        } catch (_) {}
+
+        const wasDragging = isDragging;
+        const droppedOnSlot = wasDragging && isOverDropArea(e.clientX, e.clientY);
+        finishInteraction();
+
+        if (!wasDragging) {
+          handleM1SortCardClick(item, btn);
+        } else if (droppedOnSlot) {
+          handleM1SortCardClick(item, btn);
+        }
+      });
+
+      btn.addEventListener('pointercancel', (e) => {
+        if (activePointerId !== e.pointerId) return;
+        finishInteraction();
+      });
+    }
+
+    // --- スタイル1：順番に見る・聞く ---
+    function startMode1View() {
+      stopM1AutoCount();
+      cleanupM1Drag();
+      playPopSound(620);
+      const meta = M1_TARGET_META[state.m1Target];
+
+      const badge = document.getElementById('m1v-target-badge');
+      badge.textContent = meta.label;
+      badge.className = `${meta.badgeClass} font-black text-xs px-2.5 py-0.5 rounded-full`;
+
+      showScreen('screen-mode1-view', `<span class="text-lg">👀</span><span>じゅんばんに みる・きく</span>`);
+      renderM1ViewCards();
+    }
+
+    function renderM1ViewCards() {
+      const grid = document.getElementById('m1v-cards-grid');
+      grid.innerHTML = '';
+      const meta = M1_TARGET_META[state.m1Target];
+
+      for (let i = 1; i <= state.maxRange; i++) {
+        const card = document.createElement('button');
+        card.type = 'button';
+        card.id = `m1v-card-${i}`;
+        card.className = `game-card ${meta.cardTypeClass} p-2.5 min-h-[100px] sm:min-h-[115px] flex flex-col items-center justify-between`;
+
+        const innerContent =
+          state.m1Target === 'kazu'
+            ? renderKazuHTML(i, 'normal', `m1v-apple-${i}`)
+            : renderM1ElementContent(i, 'normal');
+
+        card.innerHTML = `
+          <span class="text-[10px] font-black bg-slate-100 border border-slate-300 text-slate-700 px-2 py-0.2 rounded-full">${i}</span>
+          <div class="flex-1 flex items-center justify-center w-full py-0.5">${innerContent}</div>
+        `;
+
+        card.onclick = () => {
+          stopM1AutoCount();
+          highlightM1ViewCard(i);
+        };
+        grid.appendChild(card);
+      }
+    }
+
+    function highlightM1ViewCard(num) {
+      document.querySelectorAll('#m1v-cards-grid .game-card').forEach(el => {
+        el.classList.remove('card-active-highlight');
+      });
+      const card = document.getElementById(`m1v-card-${num}`);
+      if (card) {
+        card.classList.add('card-active-highlight');
+        setTimeout(() => card.classList.remove('card-active-highlight'), 900);
+      }
+
+      playPopSound(460 + num * 40);
+      speakNumber(num);
+
+      if (state.m1Target === 'kazu') {
+        for (let idx = 1; idx <= num; idx++) {
+          const appleEl = document.getElementById(`m1v-apple-${num}-${idx}`);
+          if (appleEl) {
+            setTimeout(() => {
+              appleEl.classList.remove('item-counting');
+              void appleEl.offsetWidth;
+              appleEl.classList.add('item-counting');
+            }, (idx - 1) * 140);
+          }
+        }
+      }
+    }
+
+    function toggleM1AutoCount() {
+      if (state.m1AutoTimer) {
+        stopM1AutoCount();
+        return;
+      }
+
+      const btnText = document.getElementById('m1v-auto-text');
+      const btnIcon = document.getElementById('m1v-auto-icon');
+      if (btnText && btnIcon) {
+        btnIcon.textContent = '⏹️';
+        btnText.textContent = 'とめる';
+      }
+
+      let current = 1;
+      highlightM1ViewCard(current);
+
+      state.m1AutoTimer = setInterval(() => {
+        current++;
+        if (current > state.maxRange) {
+          stopM1AutoCount();
+        } else {
+          highlightM1ViewCard(current);
+        }
+      }, 1350);
+    }
+
+    function stopM1AutoCount() {
+      if (state.m1AutoTimer) {
+        clearInterval(state.m1AutoTimer);
+        state.m1AutoTimer = null;
+      }
+      const btnText = document.getElementById('m1v-auto-text');
+      const btnIcon = document.getElementById('m1v-auto-icon');
+      if (btnText && btnIcon) {
+        btnIcon.textContent = '▶️';
+        btnText.textContent = 'ぜんぶ じゅんばんに きく';
+      }
+    }
+
+    function renderM1ElementContent(num, kazuSize = 'normal') {
+      if (state.m1Target === 'kazu') {
+        return renderKazuHTML(num, kazuSize);
+      } else if (state.m1Target === 'kotoba') {
+        return renderKotobaHTML(num, false);
+      } else {
+        return renderSuujiHTML(num, false);
+      }
+    }
+
+    function handleM1SortCardClick(item, btnEl) {
+      if (state.m1SortLocked || item.placed || item.wrongTried) return;
+
+      const expected = state.m1SortNextExpected;
+      if (item.num === expected) {
+        item.placed = true;
+        state.m1SortPool.forEach(p => { p.wrongTried = false; });
+        playPopSound(480 + item.num * 45);
+        speakNumber(item.num);
+        state.m1SortNextExpected++;
+        renderM1SortBoard();
+
+        if (state.m1SortNextExpected > state.maxRange) {
+          state.m1SortLocked = true;
+          setTimeout(() => {
+            showResultScreen(state.maxRange, state.maxRange, startMode1Sort);
+          }, 650);
+        }
+      } else {
+        item.wrongTried = true;
+        btnEl.disabled = true;
+        btnEl.classList.remove('draggable-sort-card');
+        btnEl.classList.add('animate-shake', 'opacity-40', 'cursor-not-allowed', 'pointer-events-none');
+        setTimeout(() => btnEl.classList.remove('animate-shake'), 350);
+
+        // プール内の正解カードを強調してヒント表示
+        const correctCardEl = document.getElementById(`m1s-pool-card-${expected}`);
+        if (correctCardEl) {
+          correctCardEl.classList.add('card-selected');
+          setTimeout(() => correctCardEl.classList.remove('card-selected'), 1200);
+        }
+
+        // 選択中の学習対象（「かず」「ことば」「すうじ」）に合わせたヒントを生成
+        let hintText = '';
+        let hintVisual = '';
+
+        if (state.m1Target === 'kazu') {
+          hintText = 'つぎは この かず だよ！';
+          hintVisual = `<div class="bg-rose-50 border-2 border-rose-300 rounded-xl px-3 py-1.5 w-full">${renderKazuHTML(expected, 'compact')}</div>`;
+          setTimeout(() => speakText(`${NUMBER_DATA[expected].speech}こ`, 0.9), 220);
+        } else if (state.m1Target === 'kotoba') {
+          if (state.wordDisplay === 'audio') {
+            hintText = 'つぎは この おと だよ！';
+            hintVisual = `<div class="bg-sky-50 border-2 border-sky-300 rounded-xl px-4 py-2 text-base font-black text-sky-800">🔊 「${NUMBER_DATA[expected].word}」</div>`;
+          } else {
+            hintText = `つぎは 「${NUMBER_DATA[expected].word}」 だよ！`;
+            hintVisual = `<div class="bg-sky-50 border-2 border-sky-300 rounded-xl px-4 py-1.5 text-2xl font-black text-sky-800">${NUMBER_DATA[expected].word}</div>`;
+          }
+          setTimeout(() => speakNumber(expected), 220);
+        } else {
+          hintText = `つぎは 「${expected}」 だよ！`;
+          hintVisual = `<div class="bg-amber-50 border-2 border-amber-300 rounded-xl px-5 py-1 text-3xl font-black text-amber-600">${expected}</div>`;
+          setTimeout(() => speakNumber(expected), 220);
+        }
+
+        showFeedback(false, hintText, null, hintVisual);
+      }
+    }
+
+    /* =====================================================================
+       7. モード2：2つをくみあわせる（ペアあわせ）
+    ===================================================================== */
+    const M2_PATTERN_INFO = {
+      kazu_to_suuji:   { badge: '🍎 ➔ 🔢', prompt: 'これと おなじ 「すうじ」は どれかな？', from: 'kazu', to: 'suuji' },
+      suuji_to_kazu:   { badge: '🔢 ➔ 🍎', prompt: 'この すうじと おなじ 「かず」は どれかな？', from: 'suuji', to: 'kazu' },
+      kazu_to_kotoba:  { badge: '🍎 ➔ 🗣️', prompt: 'これと おなじ 「ことば」は どれかな？', from: 'kazu', to: 'kotoba' },
+      kotoba_to_kazu:  { badge: '🗣️ ➔ 🍎', prompt: 'この ことばと おなじ 「かず」は どれかな？', from: 'kotoba', to: 'kazu' },
+      suuji_to_kotoba: { badge: '🔢 ➔ 🗣️', prompt: 'この すうじの 「よみかた」は どれかな？', from: 'suuji', to: 'kotoba' },
+      kotoba_to_suuji: { badge: '🗣️ ➔ 🔢', prompt: 'この ことばと おなじ 「すうじ」は どれかな？', from: 'kotoba', to: 'suuji' }
+    };
+
+    function openMode2Menu() {
+      playPopSound(600);
+      setM2Order(state.m2Order);
+      showScreen('screen-mode2-menu', '<span class="text-lg">🔗</span><span>ペアあわせ</span>');
+    }
+
+    function setM2Order(orderMode) {
+      state.m2Order = orderMode;
+      playPopSound(540);
+      document.querySelectorAll('.m2-order-btn').forEach(btn => {
+        const isSelected = btn.dataset.m2order === orderMode;
+        btn.className = isSelected
+          ? 'm2-order-btn py-1.5 px-2 rounded-lg font-black text-xs sm:text-sm border-2 bg-sky-500 text-white border-sky-700 shadow-sm transition flex items-center justify-center gap-1'
+          : 'm2-order-btn py-1.5 px-2 rounded-lg font-black text-xs sm:text-sm border-2 bg-white text-sky-900 border-sky-300 hover:bg-sky-100 transition flex items-center justify-center gap-1';
+      });
+    }
+
+    function startMode2(patternKey) {
+      playPopSound(650);
+      state.m2Pattern = patternKey;
+      state.m2Index = 0;
+      state.m2Score = 0;
+      state.m2Locked = false;
+
+      const patternKeys = Object.keys(M2_PATTERN_INFO);
+      state.m2Questions = [];
+
+      let targetNumbers = [];
+      if (state.m2Order === 'sequential') {
+        for (let n = 1; n <= state.maxRange; n++) targetNumbers.push(n);
+      } else {
+        const totalQ = 5;
+        let lastNum = -1;
+        for (let i = 0; i < totalQ; i++) {
+          let targetNum = Math.floor(Math.random() * state.maxRange) + 1;
+          if (state.maxRange > 1 && targetNum === lastNum) {
+            targetNum = (targetNum % state.maxRange) + 1;
+          }
+          lastNum = targetNum;
+          targetNumbers.push(targetNum);
+        }
+      }
+
+      targetNumbers.forEach(targetNum => {
+        const qPattern = patternKey === 'random'
+          ? patternKeys[Math.floor(Math.random() * patternKeys.length)]
+          : patternKey;
+
+        const choiceCount = Math.min(4, state.maxRange);
+        const choices = new Set([targetNum]);
+        while (choices.size < choiceCount) {
+          choices.add(Math.floor(Math.random() * state.maxRange) + 1);
+        }
+
+        state.m2Questions.push({
+          targetNum,
+          pattern: qPattern,
+          choices: shuffleArray(Array.from(choices))
+        });
+      });
+
+      showScreen('screen-mode2-play', '<span class="text-lg">🔗</span><span>ペアあわせ クイズ</span>');
+      renderMode2Question();
+    }
+
+    function replayMode2Prompt() {
+      const q = state.m2Questions[state.m2Index];
+      if (q) speakNumber(q.targetNum);
+    }
+
+    function renderMode2Question() {
+      state.m2Locked = false;
+      const q = state.m2Questions[state.m2Index];
+      const info = M2_PATTERN_INFO[q.pattern];
+      const total = state.m2Questions.length;
+
+      document.getElementById('m2-mode-badge').textContent = info.badge;
+      document.getElementById('m2-order-badge').textContent =
+        state.m2Order === 'sequential' ? '🔢 じゅんばん' : '🎲 ランダム';
+      document.getElementById('m2-progress-bar').style.width = `${((state.m2Index + 1) / total) * 100}%`;
+      document.getElementById('m2-progress-text').textContent = `${state.m2Index + 1} / ${total} もん`;
+      document.getElementById('m2-prompt-label').textContent = info.prompt;
+
+      const promptCard = document.getElementById('m2-prompt-card');
+      promptCard.onclick = () => speakNumber(q.targetNum);
+
+      if (info.from === 'kazu') {
+        promptCard.innerHTML = renderKazuHTML(q.targetNum, 'large');
+      } else if (info.from === 'suuji') {
+        promptCard.innerHTML = renderSuujiHTML(q.targetNum, true);
+      } else if (info.from === 'kotoba') {
+        promptCard.innerHTML = renderKotobaHTML(q.targetNum, true);
+        setTimeout(() => speakNumber(q.targetNum), 250);
+      }
+
+      const grid = document.getElementById('m2-choices-grid');
+      grid.innerHTML = '';
+
+      const targetTypeClass =
+        info.to === 'kazu' ? 'card-kazu' : info.to === 'kotoba' ? 'card-kotoba' : 'card-suuji';
+
+      q.choices.forEach(choiceNum => {
+        const btn = document.createElement('button');
+        btn.className = `game-card ${targetTypeClass} p-3 min-h-[92px] sm:min-h-[108px] flex items-center justify-center relative`;
+
+        if (info.to === 'kazu') {
+          btn.innerHTML = renderKazuHTML(choiceNum, 'normal');
+        } else if (info.to === 'suuji') {
+          btn.innerHTML = renderSuujiHTML(choiceNum, false);
+        } else if (info.to === 'kotoba') {
+          btn.innerHTML = renderKotobaHTML(choiceNum, false);
+          const audioHint = document.createElement('span');
+          audioHint.className = 'absolute top-2 right-2 bg-sky-100 hover:bg-sky-200 border border-sky-400 text-sky-900 text-[11px] font-black px-2 py-0.5 rounded-full';
+          audioHint.textContent = '🔊 きく';
+          audioHint.onclick = (e) => {
+            e.stopPropagation();
+            speakNumber(choiceNum);
+          };
+          btn.appendChild(audioHint);
+        }
+
+        btn.onclick = () => handleMode2Answer(choiceNum, btn);
+        grid.appendChild(btn);
+      });
+    }
+
+    function handleMode2Answer(selectedNum, btnEl) {
+      if (state.m2Locked || btnEl.disabled) return;
+      const q = state.m2Questions[state.m2Index];
+
+      if (selectedNum === q.targetNum) {
+        state.m2Locked = true;
+        state.m2Score++;
+        btnEl.classList.add('card-active-highlight');
+        speakNumber(selectedNum);
+
+        showFeedback(true, `${NUMBER_DATA[selectedNum].word}！せいかい！`, () => {
+          state.m2Index++;
+          if (state.m2Index < state.m2Questions.length) {
+            renderMode2Question();
+          } else {
+            showResultScreen(state.m2Score, state.m2Questions.length, () => startMode2(state.m2Pattern));
+          }
+        });
+      } else {
+        btnEl.disabled = true;
+        btnEl.classList.add('animate-shake', 'opacity-40', 'cursor-not-allowed', 'pointer-events-none');
+        setTimeout(() => btnEl.classList.remove('animate-shake'), 350);
+        showFeedback(false, 'ちがうよ、もういちど！');
+      }
+    }
+
+    /* =====================================================================
+       8. モード3：3つをくみあわせる（Aパズル / Bスロット）
+    ===================================================================== */
+    function openMode3Menu() {
+      playPopSound(600);
+      showScreen('screen-mode3-menu', '<span class="text-lg">👑</span><span>3つを くみあわせる</span>');
+    }
+
+    // --- モード3A：3つそろえパズル ---
+    function startMode3A() {
+      playPopSound(650);
+      const setCount = state.maxRange === 3 ? 3 : 4;
+      const pool = [];
+      for (let i = 1; i <= state.maxRange; i++) pool.push(i);
+      const chosenNums = shuffleArray(pool).slice(0, setCount);
+
+      const cards = [];
+      chosenNums.forEach((num) => {
+        cards.push({ uid: `${num}-kazu`,   num, type: 'kazu',   matched: false });
+        cards.push({ uid: `${num}-kotoba`, num, type: 'kotoba', matched: false });
+        cards.push({ uid: `${num}-suuji`,  num, type: 'suuji',  matched: false });
+      });
+
+      state.m3aCards = shuffleArray(cards);
+      state.m3aSelected = [];
+      state.m3aRemainingSets = setCount;
+      state.m3aLocked = false;
+
+      showScreen('screen-mode3a', '<span class="text-lg">🃏</span><span>3つそろえ パズル</span>');
+      renderMode3A();
+    }
+
+    function renderMode3A() {
+      document.getElementById('m3a-remain').textContent = state.m3aRemainingSets;
+
+      for (let i = 0; i < 3; i++) {
+        const slotEl = document.getElementById(`m3a-slot-${i}`);
+        const card = state.m3aSelected[i];
+        if (!card) {
+          slotEl.className = 'slot-empty h-14 sm:h-16 flex items-center justify-center text-xs text-slate-500 font-black';
+          slotEl.innerHTML = `${i + 1}まいめ`;
+        } else {
+          slotEl.className = 'game-card card-selected h-14 sm:h-16 flex items-center justify-center p-1 animate-pop';
+          slotEl.innerHTML = renderMiniCardContent(card);
+        }
+      }
+
+      const grid = document.getElementById('m3a-grid');
+      grid.innerHTML = '';
+
+      state.m3aCards.forEach(card => {
+        const isSelected = state.m3aSelected.some(s => s.uid === card.uid);
+        const btn = document.createElement('button');
+
+        if (card.matched) {
+          btn.className = 'slot-empty p-2 min-h-[88px] sm:min-h-[98px] flex items-center justify-center opacity-40 cursor-default';
+          btn.innerHTML = '<span class="text-xl">✨</span>';
+          btn.disabled = true;
+        } else {
+          const typeClass =
+            card.type === 'kazu' ? 'card-kazu' : card.type === 'kotoba' ? 'card-kotoba' : 'card-suuji';
+          const selectedClass = isSelected ? 'card-selected' : '';
+          btn.className = `game-card ${typeClass} ${selectedClass} p-2 min-h-[88px] sm:min-h-[98px] flex flex-col items-center justify-between`;
+
+          const typeBadge = card.type === 'kazu'
+            ? '<span class="text-[10px] font-black bg-rose-100 border border-rose-300 text-rose-800 px-2 py-0.2 rounded-full">🍎 かず</span>'
+            : card.type === 'kotoba'
+            ? '<span class="text-[10px] font-black bg-sky-100 border border-sky-300 text-sky-800 px-2 py-0.2 rounded-full">🗣️ ことば</span>'
+            : '<span class="text-[10px] font-black bg-amber-100 border border-amber-300 text-amber-800 px-2 py-0.2 rounded-full">🔢 すうじ</span>';
+
+          btn.innerHTML = `
+            ${typeBadge}
+            <div class="flex-1 flex items-center justify-center w-full py-0.5">${renderMiniCardContent(card)}</div>
+          `;
+          btn.onclick = () => handleMode3ACardClick(card);
+        }
+        grid.appendChild(btn);
+      });
+    }
+
+    function renderMiniCardContent(card) {
+      if (card.type === 'kazu') {
+        return renderKazuHTML(card.num, 'compact');
+      } else if (card.type === 'kotoba') {
+        if (state.wordDisplay === 'audio') {
+          return '<span class="text-xl sm:text-2xl">🔊</span>';
+        }
+        return `<span class="text-lg sm:text-xl font-black text-sky-800">${NUMBER_DATA[card.num].word}</span>`;
+      } else {
+        return `<span class="text-2xl sm:text-3xl font-black text-amber-600">${card.num}</span>`;
+      }
+    }
+
+    function handleMode3ACardClick(card) {
+      if (state.m3aLocked || card.matched) return;
+
+      const existingIdx = state.m3aSelected.findIndex(s => s.uid === card.uid);
+      if (existingIdx !== -1) {
+        playPopSound(400);
+        state.m3aSelected.splice(existingIdx, 1);
+        renderMode3A();
+        return;
+      }
+
+      if (card.type === 'kotoba' || card.type === 'suuji') {
+        speakNumber(card.num);
+      } else {
+        playPopSound(560);
+      }
+
+      state.m3aSelected.push(card);
+      renderMode3A();
+
+      if (state.m3aSelected.length === 3) {
+        state.m3aLocked = true;
+        const [c1, c2, c3] = state.m3aSelected;
+        const sameNumber = (c1.num === c2.num) && (c2.num === c3.num);
+        const differentTypes = new Set([c1.type, c2.type, c3.type]).size === 3;
+
+        if (sameNumber && differentTypes) {
+          setTimeout(() => {
+            speakNumber(c1.num);
+            showFeedback(true, `${NUMBER_DATA[c1.num].word} の 3つそろった！`, () => {
+              c1.matched = c2.matched = c3.matched = true;
+              state.m3aSelected = [];
+              state.m3aRemainingSets--;
+              state.m3aLocked = false;
+              renderMode3A();
+
+              if (state.m3aRemainingSets === 0) {
+                showResultScreen(4, 4, startMode3A);
+              }
+            });
+          }, 220);
+        } else {
+          setTimeout(() => {
+            showFeedback(false, 'かず と しゅるい を そろえよう！', () => {
+              state.m3aSelected = [];
+              state.m3aLocked = false;
+              renderMode3A();
+            });
+          }, 260);
+        }
+      }
+    }
+
+    // --- モード3B：3つ完成スロット ---
+    function setM3BHintType(hintKey) {
+      state.m3bHintType = hintKey;
+      playPopSound(540);
+      updateM3BHintButtons();
+      if (state.currentScreen === 'screen-mode3b') {
+        startMode3B();
+      }
+    }
+
+    function updateM3BHintButtons() {
+      document.querySelectorAll('.m3b-hint-btn').forEach(btn => {
+        const isSelected = btn.dataset.m3bhint === state.m3bHintType;
+        btn.className = isSelected
+          ? 'm3b-hint-btn px-2 py-0.5 rounded-lg font-black text-xs border-2 bg-orange-500 text-white border-orange-700 shadow-sm transition'
+          : 'm3b-hint-btn px-2 py-0.5 rounded-lg font-black text-xs border-2 bg-orange-50 text-orange-900 border-orange-200 hover:bg-orange-100 transition';
+      });
+    }
+
+    function startMode3B() {
+      playPopSound(650);
+      updateM3BHintButtons();
+      state.m3bIndex = 0;
+      state.m3bScore = 0;
+      state.m3bQuestions = [];
+
+      const types = ['kazu', 'kotoba', 'suuji'];
+      let lastNum = -1;
+      for (let i = 0; i < 5; i++) {
+        let num = Math.floor(Math.random() * state.maxRange) + 1;
+        if (state.maxRange > 1 && num === lastNum) {
+          num = (num % state.maxRange) + 1;
+        }
+        lastNum = num;
+        const gType = state.m3bHintType === 'mix' ? types[i % 3] : state.m3bHintType;
+        state.m3bQuestions.push({ num, givenType: gType });
+      }
+
+      showScreen('screen-mode3b', '<span class="text-lg">🎰</span><span>3つかんせい スロット</span>');
+      loadMode3BQuestion();
+    }
+
+    function loadMode3BQuestion() {
+      state.m3bLocked = false;
+      const q = state.m3bQuestions[state.m3bIndex];
+      state.m3bTargetNumber = q.num;
+      state.m3bGivenType = q.givenType;
+      state.m3bFilled = {
+        kazu: q.givenType === 'kazu',
+        kotoba: q.givenType === 'kotoba',
+        suuji: q.givenType === 'suuji'
+      };
+
+      state.m3bActiveSlot = ['kazu', 'kotoba', 'suuji'].find(t => !state.m3bFilled[t]);
+
+      const total = state.m3bQuestions.length;
+      document.getElementById('m3b-progress-bar').style.width = `${((state.m3bIndex + 1) / total) * 100}%`;
+      document.getElementById('m3b-progress-text').textContent = `${state.m3bIndex + 1} / ${total} もん`;
+
+      if (q.givenType === 'kotoba') {
+        setTimeout(() => speakNumber(q.num), 250);
+      }
+
+      renderMode3B();
+    }
+
+    function selectM3BTargetSlot(slotType) {
+      if (state.m3bLocked || state.m3bFilled[slotType]) return;
+      playPopSound(520);
+      state.m3bActiveSlot = slotType;
+      renderMode3B();
+    }
+
+    function renderMode3B() {
+      const q = state.m3bQuestions[state.m3bIndex];
+      const types = ['kazu', 'kotoba', 'suuji'];
+
+      types.forEach(type => {
+        const box = document.getElementById(`m3b-box-${type}`);
+        const valEl = document.getElementById(`m3b-val-${type}`);
+        const statusEl = document.getElementById(`m3b-status-${type}`);
+
+        if (state.m3bFilled[type]) {
+          const typeClass =
+            type === 'kazu' ? 'card-kazu' : type === 'kotoba' ? 'card-kotoba' : 'card-suuji';
+          box.className = `game-card ${typeClass} p-2 flex flex-col items-center justify-between min-h-[110px] sm:min-h-[125px] cursor-pointer`;
+          box.onclick = () => speakNumber(q.num);
+          statusEl.textContent = type === q.givenType ? '💡 ヒント' : '✅ かんせい！';
+          statusEl.className = 'text-[11px] font-black text-emerald-700';
+
+          if (type === 'kazu') valEl.innerHTML = renderKazuHTML(q.num, 'compact');
+          if (type === 'kotoba') valEl.innerHTML = renderKotobaHTML(q.num, false);
+          if (type === 'suuji') valEl.innerHTML = renderSuujiHTML(q.num, false);
+        } else {
+          const isActive = state.m3bActiveSlot === type;
+          box.className = isActive
+            ? 'slot-target-active p-2 flex flex-col items-center justify-between min-h-[110px] sm:min-h-[125px] cursor-pointer transition'
+            : 'slot-empty hover:bg-orange-50/50 p-2 flex flex-col items-center justify-between min-h-[110px] sm:min-h-[125px] cursor-pointer transition';
+          box.onclick = () => selectM3BTargetSlot(type);
+          valEl.innerHTML = `<span class="text-3xl sm:text-4xl font-black ${isActive ? 'text-orange-500' : 'text-slate-400'}">？</span>`;
+          statusEl.textContent = isActive ? '👇 したから えらぶ' : 'タップで えらぶ';
+          statusEl.className = `text-[11px] font-black ${isActive ? 'text-orange-700' : 'text-slate-500'}`;
+        }
+      });
+
+      const activeType = state.m3bActiveSlot;
+      const labelMap = {
+        kazu:   '🍎「かず」の カードを えらぼう！',
+        kotoba: '🗣️「ことば」の カードを えらぼう！',
+        suuji:  '🔢「すうじ」の カードを えらぼう！'
+      };
+      document.getElementById('m3b-choice-label').textContent = labelMap[activeType];
+
+      const choicesSet = new Set([q.num]);
+      while (choicesSet.size < 3) {
+        choicesSet.add(Math.floor(Math.random() * state.maxRange) + 1);
+      }
+      const choices = shuffleArray(Array.from(choicesSet));
+
+      const choicesGrid = document.getElementById('m3b-choices');
+      choicesGrid.innerHTML = '';
+
+      const choiceTypeClass =
+        activeType === 'kazu' ? 'card-kazu' : activeType === 'kotoba' ? 'card-kotoba' : 'card-suuji';
+
+      choices.forEach(cNum => {
+        const btn = document.createElement('button');
+        btn.className = `game-card ${choiceTypeClass} p-2.5 min-h-[92px] sm:min-h-[108px] flex items-center justify-center relative`;
+
+        if (activeType === 'kazu') {
+          btn.innerHTML = renderKazuHTML(cNum, 'normal');
+        } else if (activeType === 'kotoba') {
+          btn.innerHTML = renderKotobaHTML(cNum, false);
+          const audioBtn = document.createElement('span');
+          audioBtn.className = 'absolute top-1.5 right-1.5 bg-sky-100 border border-sky-400 text-sky-900 text-[10px] font-black px-1.5 py-0.2 rounded-full';
+          audioBtn.textContent = '🔊';
+          audioBtn.onclick = (e) => {
+            e.stopPropagation();
+            speakNumber(cNum);
+          };
+          btn.appendChild(audioBtn);
+        } else {
+          btn.innerHTML = renderSuujiHTML(cNum, false);
+        }
+
+        btn.onclick = () => handleMode3BChoice(cNum, btn);
+        choicesGrid.appendChild(btn);
+      });
+    }
+
+    function handleMode3BChoice(selectedNum, btnEl) {
+      if (state.m3bLocked) return;
+      const q = state.m3bQuestions[state.m3bIndex];
+
+      if (selectedNum === q.num) {
+        playPopSound(660);
+        speakNumber(selectedNum);
+        state.m3bFilled[state.m3bActiveSlot] = true;
+
+        const nextEmpty = ['kazu', 'kotoba', 'suuji'].find(t => !state.m3bFilled[t]);
+        if (nextEmpty) {
+          state.m3bActiveSlot = nextEmpty;
+          renderMode3B();
+        } else {
+          state.m3bLocked = true;
+          state.m3bScore++;
+          renderMode3B();
+          showFeedback(true, `${NUMBER_DATA[q.num].word} の 3点セット かんせい！`, () => {
+            state.m3bIndex++;
+            if (state.m3bIndex < state.m3bQuestions.length) {
+              loadMode3BQuestion();
+            } else {
+              showResultScreen(state.m3bScore, state.m3bQuestions.length, startMode3B);
+            }
+          });
+        }
+      } else {
+        btnEl.classList.add('animate-shake', 'opacity-55');
+        setTimeout(() => btnEl.classList.remove('animate-shake'), 350);
+        showFeedback(false, 'ちがうよ、ヒントを よくみてね！');
+      }
+    }
+
+    /* =====================================================================
+       8.5. モード4：かずを いれよう（手書きレイアウト準拠・過不足ヒント付き）
+    ===================================================================== */
+    function cleanupM4Drag() {
+      state.m4DragActive = false;
+      document.querySelectorAll('.drag-floating-clone').forEach(el => el.remove());
+      const leftBox = document.getElementById('m4-left-box');
+      const rightBox = document.getElementById('m4-right-box');
+      if (leftBox) leftBox.classList.remove('drop-zone-hover');
+      if (rightBox) rightBox.classList.remove('drop-zone-hover');
+    }
+
+    function setM4PromptType(typeKey) {
+      state.m4PromptType = typeKey;
+      playPopSound(540);
+      document.querySelectorAll('.m4-type-btn').forEach(btn => {
+        const isSelected = btn.dataset.m4type === typeKey;
+        btn.className = isSelected
+          ? 'm4-type-btn px-2 py-0.5 rounded-lg font-black text-xs border-2 bg-rose-500 text-white border-rose-700 shadow-sm transition'
+          : 'm4-type-btn px-2 py-0.5 rounded-lg font-black text-xs border-2 bg-rose-50 text-rose-900 border-rose-200 hover:bg-rose-100 transition';
+      });
+      if (state.currentScreen === 'screen-mode4') {
+        startMode4();
+      }
+    }
+
+    function startMode4() {
+      cleanupM4Drag();
+      playPopSound(650);
+
+      // ボタン見た目を同期
+      document.querySelectorAll('.m4-type-btn').forEach(btn => {
+        const isSelected = btn.dataset.m4type === state.m4PromptType;
+        btn.className = isSelected
+          ? 'm4-type-btn px-2 py-0.5 rounded-lg font-black text-xs border-2 bg-rose-500 text-white border-rose-700 shadow-sm transition'
+          : 'm4-type-btn px-2 py-0.5 rounded-lg font-black text-xs border-2 bg-rose-50 text-rose-900 border-rose-200 hover:bg-rose-100 transition';
+      });
+
+      state.m4Index = 0;
+      state.m4Score = 0;
+      state.m4Questions = [];
+
+      const types = ['suuji', 'kotoba', 'kazu'];
+      let lastNum = -1;
+      for (let i = 0; i < 5; i++) {
+        let num = Math.floor(Math.random() * state.maxRange) + 1;
+        if (state.maxRange > 1 && num === lastNum) {
+          num = (num % state.maxRange) + 1;
+        }
+        lastNum = num;
+        const pType = state.m4PromptType === 'mix' ? types[i % 3] : state.m4PromptType;
+        state.m4Questions.push({ num, promptType: pType });
+      }
+
+      showScreen('screen-mode4', '<span class="text-lg">🧺</span><span>かずを いれよう</span>');
+      loadMode4Question();
+    }
+
+    function loadMode4Question() {
+      cleanupM4Drag();
+      const q = state.m4Questions[state.m4Index];
+      state.m4RightPoolCount = state.maxRange === 10 ? 12 : 10;
+      state.m4PlacedCount = 0;
+      state.m4QuestionSolved = false;
+
+      const total = state.m4Questions.length;
+      document.getElementById('m4-progress-bar').style.width = `${((state.m4Index + 1) / total) * 100}%`;
+      document.getElementById('m4-progress-text').textContent = `${state.m4Index + 1} / ${total} もん`;
+
+      // 左箱のスタイルリセット
+      const leftBox = document.getElementById('m4-left-box');
+      leftBox.className = 'bg-white border-3 border-slate-700 rounded-2xl p-2 sm:p-2.5 shadow-[0_4px_0_#94A3B8] flex flex-col justify-between min-h-[155px] sm:min-h-[175px] transition-all';
+
+      // ヒントバナー＆ボタン表示リセット
+      const hintBanner = document.getElementById('m4-hint-banner');
+      hintBanner.classList.add('hidden');
+      document.getElementById('m4-check-btn').classList.remove('hidden');
+      document.getElementById('m4-next-btn').classList.add('hidden');
+
+      renderMode4Prompt();
+      renderMode4Boxes();
+
+      if (q.promptType === 'kotoba') {
+        setTimeout(() => speakNumber(q.num), 250);
+      }
+    }
+
+    function replayMode4Prompt() {
+      const q = state.m4Questions[state.m4Index];
+      if (q) speakNumber(q.num);
+    }
+
+    function renderMode4Prompt() {
+      const q = state.m4Questions[state.m4Index];
+      if (!q) return;
+      const displayEl = document.getElementById('m4-prompt-display');
+      if (q.promptType === 'suuji') {
+        displayEl.innerHTML = renderSuujiHTML(q.num, false);
+      } else if (q.promptType === 'kotoba') {
+        displayEl.innerHTML = renderKotobaHTML(q.num, false);
+      } else {
+        displayEl.innerHTML = renderKazuHTML(q.num, 'normal');
+      }
+    }
+
+    function clearM4LeftBox() {
+      if (state.m4QuestionSolved) return;
+      if (state.m4PlacedCount > 0) {
+        playPopSound(400);
+        state.m4PlacedCount = 0;
+        document.getElementById('m4-hint-banner').classList.add('hidden');
+        renderMode4Boxes();
+      }
+    }
+
+    function moveAppleRightToLeft() {
+      if (state.m4QuestionSolved) return;
+      if (state.m4PlacedCount >= state.m4RightPoolCount) return;
+      state.m4PlacedCount++;
+      playPopSound(480 + state.m4PlacedCount * 35);
+      document.getElementById('m4-hint-banner').classList.add('hidden');
+      renderMode4Boxes();
+    }
+
+    function moveAppleLeftToRight() {
+      if (state.m4QuestionSolved) return;
+      if (state.m4PlacedCount <= 0) return;
+      state.m4PlacedCount--;
+      playPopSound(420 + state.m4PlacedCount * 25);
+      document.getElementById('m4-hint-banner').classList.add('hidden');
+      renderMode4Boxes();
+    }
+
+    function renderMode4Boxes() {
+      const leftGrid = document.getElementById('m4-left-apples-grid');
+      const rightGrid = document.getElementById('m4-right-apples-grid');
+      leftGrid.innerHTML = '';
+      rightGrid.innerHTML = '';
+
+      // 左箱：入れたりんご（横5列×最大2行に整列＋空スロットガイド）
+      const totalSlots = state.maxRange === 10 ? 10 : 5;
+      const renderSlotCount = Math.max(totalSlots, state.m4PlacedCount);
+
+      for (let i = 0; i < renderSlotCount; i++) {
+        if (i < state.m4PlacedCount) {
+          const item = document.createElement('div');
+          item.className = 'm4-apple-item w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center text-2xl sm:text-3xl animate-pop';
+          item.textContent = APPLE_EMOJI;
+          attachM4AppleDragAndTap(item, 'left');
+          leftGrid.appendChild(item);
+        } else {
+          const placeholder = document.createElement('div');
+          placeholder.className = 'w-7 h-7 sm:w-9 sm:h-9 rounded-full border-2 border-dashed border-slate-200 flex items-center justify-center';
+          leftGrid.appendChild(placeholder);
+        }
+      }
+
+      // 右箱：残りのりんご
+      const remainingInRight = state.m4RightPoolCount - state.m4PlacedCount;
+      for (let i = 0; i < remainingInRight; i++) {
+        const item = document.createElement('div');
+        item.className = 'm4-apple-item w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center text-2xl sm:text-3xl';
+        item.textContent = APPLE_EMOJI;
+        attachM4AppleDragAndTap(item, 'right');
+        rightGrid.appendChild(item);
+      }
+    }
+
+    function attachM4AppleDragAndTap(el, side) {
+      let startX = 0;
+      let startY = 0;
+      let isDragging = false;
+      let floatingClone = null;
+      let activePointerId = null;
+
+      const targetBoxId = side === 'right' ? 'm4-left-box' : 'm4-right-box';
+
+      const isOverTargetBox = (clientX, clientY) => {
+        const box = document.getElementById(targetBoxId);
+        if (!box) return false;
+        const rect = box.getBoundingClientRect();
+        const margin = 20;
+        return (
+          clientX >= rect.left - margin &&
+          clientX <= rect.right + margin &&
+          clientY >= rect.top - margin &&
+          clientY <= rect.bottom + margin
+        );
+      };
+
+      const updateHover = (over) => {
+        const box = document.getElementById(targetBoxId);
+        if (!box) return;
+        if (over) box.classList.add('drop-zone-hover');
+        else box.classList.remove('drop-zone-hover');
+      };
+
+      const finish = () => {
+        if (floatingClone) {
+          floatingClone.remove();
+          floatingClone = null;
+        }
+        el.classList.remove('dragging-origin');
+        updateHover(false);
+        state.m4DragActive = false;
+        activePointerId = null;
+      };
+
+      el.addEventListener('pointerdown', (e) => {
+        if (state.m4QuestionSolved || state.m4DragActive) return;
+        if (e.button !== undefined && e.button !== 0) return;
+        activePointerId = e.pointerId;
+        startX = e.clientX;
+        startY = e.clientY;
+        isDragging = false;
+        try {
+          el.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      });
+
+      el.addEventListener('pointermove', (e) => {
+        if (activePointerId !== e.pointerId) return;
+        const dx = e.clientX - startX;
+        const dy = e.clientY - startY;
+
+        if (!isDragging && Math.hypot(dx, dy) > 8) {
+          isDragging = true;
+          state.m4DragActive = true;
+          playPopSound(500);
+
+          floatingClone = document.createElement('div');
+          floatingClone.className = 'drag-floating-clone text-4xl sm:text-5xl';
+          floatingClone.textContent = APPLE_EMOJI;
+          floatingClone.style.left = `${e.clientX}px`;
+          floatingClone.style.top = `${e.clientY}px`;
+          document.body.appendChild(floatingClone);
+
+          el.classList.add('dragging-origin');
+        }
+
+        if (isDragging && floatingClone) {
+          floatingClone.style.left = `${e.clientX}px`;
+          floatingClone.style.top = `${e.clientY}px`;
+          updateHover(isOverTargetBox(e.clientX, e.clientY));
+        }
+      });
+
+      el.addEventListener('pointerup', (e) => {
+        if (activePointerId !== e.pointerId) return;
+        try {
+          el.releasePointerCapture(e.pointerId);
+        } catch (_) {}
+
+        const wasDragging = isDragging;
+        const droppedOnTarget = wasDragging && isOverTargetBox(e.clientX, e.clientY);
+        finish();
+
+        if (!wasDragging || droppedOnTarget) {
+          if (side === 'right') moveAppleRightToLeft();
+          else moveAppleLeftToRight();
+        }
+      });
+
+      el.addEventListener('pointercancel', (e) => {
+        if (activePointerId !== e.pointerId) return;
+        finish();
+      });
+    }
+
+    function checkMode4Answer() {
+      if (state.m4QuestionSolved) return;
+      const q = state.m4Questions[state.m4Index];
+      const placed = state.m4PlacedCount;
+      const target = q.num;
+
+      const leftBox = document.getElementById('m4-left-box');
+      const hintBanner = document.getElementById('m4-hint-banner');
+
+      if (placed === target) {
+        state.m4QuestionSolved = true;
+        state.m4Score++;
+        leftBox.className = 'bg-emerald-50 border-4 border-emerald-500 rounded-2xl p-2 sm:p-2.5 shadow-[0_4px_0_#10B981] flex flex-col justify-between min-h-[155px] sm:min-h-[175px] transition-all';
+
+        const msg = `⭕ せいかい！ ぴったり ${target}こ はいったね！`;
+        hintBanner.textContent = msg;
+        hintBanner.className = 'rounded-xl px-3 py-2 border-3 border-emerald-500 bg-emerald-50 text-emerald-800 text-center font-black text-sm sm:text-base animate-pop';
+        hintBanner.classList.remove('hidden');
+
+        document.getElementById('m4-check-btn').classList.add('hidden');
+        document.getElementById('m4-next-btn').classList.remove('hidden');
+
+        speakText(`せいかい！ぴったり${NUMBER_DATA[target].speech}こ はいったね！`, 0.95);
+        showFeedback(true, `ぴったり ${target}こ！`);
+      } else if (placed < target) {
+        const diff = target - placed;
+        leftBox.classList.remove('animate-shake');
+        void leftBox.offsetWidth;
+        leftBox.classList.add('animate-shake');
+
+        const msg = `💦 あと ${diff}こ すくないよ！（もう ${diff}こ いれてね）`;
+        hintBanner.textContent = msg;
+        hintBanner.className = 'rounded-xl px-3 py-2 border-3 border-sky-500 bg-sky-50 text-sky-900 text-center font-black text-sm sm:text-base animate-pop';
+        hintBanner.classList.remove('hidden');
+
+        speakText(`あと${NUMBER_DATA[diff].speech}こ すくないよ！`, 0.95);
+        showFeedback(false, `あと ${diff}こ すくないよ！`);
+      } else {
+        const diff = placed - target;
+        leftBox.classList.remove('animate-shake');
+        void leftBox.offsetWidth;
+        leftBox.classList.add('animate-shake');
+
+        const msg = `💦 ${diff}こ おおいよ！（${diff}こ もどしてね）`;
+        hintBanner.textContent = msg;
+        hintBanner.className = 'rounded-xl px-3 py-2 border-3 border-amber-500 bg-amber-50 text-amber-900 text-center font-black text-sm sm:text-base animate-pop';
+        hintBanner.classList.remove('hidden');
+
+        speakText(`${NUMBER_DATA[diff].speech}こ おおいよ！`, 0.95);
+        showFeedback(false, `${diff}こ おおいよ！`);
+      }
+    }
+
+    function nextMode4Question() {
+      playPopSound(600);
+      state.m4Index++;
+      if (state.m4Index < state.m4Questions.length) {
+        loadMode4Question();
+      } else {
+        showResultScreen(state.m4Score, state.m4Questions.length, startMode4);
+      }
+    }
+
+    /* =====================================================================
+       9. リザルト画面 & ユーティリティ
+    ===================================================================== */
+    function showResultScreen(score, total, retryCallback) {
+      playFanfareSound();
+      speakText('たいへんよくできました！すごいね！', 1.0);
+
+      showScreen('screen-result', '<span class="text-lg">🎉</span><span>けっか はっぴょう</span>');
+      document.getElementById('result-subtitle').textContent = `${total}もん中 ${score}もん クリア！すごいね！`;
+      document.getElementById('btn-retry').onclick = retryCallback;
+    }
+
+    function shuffleArray(arr) {
+      const copy = [...arr];
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      setRange(5);
+      setWordDisplay('text');
+    });
+  </script>
+<!-- ▼ 共通：ホームへ戻るボタン ▼ -->
+<a href="index.html" onclick="if(location.pathname.split('/').length > 3){ this.href='../index.html'; }" style="position: fixed; bottom: 14px; left: 14px; z-index: 999999; background: rgba(255, 255, 255, 0.92); color: #0369a1; border: 2px solid #38bdf8; border-radius: 9999px; padding: 7px 14px; font-size: 13px; font-weight: bold; text-decoration: none; box-shadow: 0 3px 10px rgba(0,0,0,0.18); display: inline-flex; align-items: center; gap: 4px; font-family: sans-serif; backdrop-filter: blur(4px);">
+  🏠 ホーム
+</a>
+<!-- ▲ 共通：ホームへ戻るボタン ▲ -->
+</body>
+</html>
