@@ -88,5 +88,15 @@ const GAMES_DATA = [
         bgColor: "bg-orange-100",
         targetAge: "幼児〜小学生・療育向け",
         isNew: true
+    },
+    {
+        title: "かず・ことば・すうじ",
+        description: "「りんごのかず」「よみかた」「すうじ」の 3つの つながりを、ペアあわせや はこいれゲームで マスターしよう！",
+        file: "number-elements.html",
+        icon: "🍎",
+        category: "かず・けいさん",
+        bgColor: "bg-rose-100",
+        targetAge: "幼児〜小学生・療育向け",
+        isNew: true
     }
 ];
