@@ -99,4 +99,14 @@ const GAMES_DATA = [
         targetAge: "幼児〜小学生・療育向け",
         isNew: true
     }
+    ,{
+        title: "くらべてあわせよう ちいくゲーム",
+        description: "いろ・おおきさ・かたち・ふとさ・ながさを くらべて ぴったり あわせよう！3×3の マトリックスにも ちょうせんできるよ。",
+        file: "compare-match.html",
+        icon: "⊞",
+        category: "いろ・分類",
+        bgColor: "bg-pink-100",
+        targetAge: "幼児〜小学生・療育向け",
+        isNew: true
+    }
 ];
