@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+    <title>くらべてあわせよう ちいくゲーム</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Canvas Confetti -->
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <style>
+        body {
+            font-family: 'Hiragino Kaku Gothic ProN', 'メイリオ', sans-serif;
+            touch-action: none;
+            user-select: none;
+            -webkit-user-select: none;
+            overflow: hidden;
+        }
+        /* 横スクロールエリアは指でスクロール可能に */
+        #item-area {
+            touch-action: pan-x;
+            -webkit-overflow-scrolling: touch;
+        }
+	.draggable-item {
+            touch-action: none;
+            cursor: grab;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+            will-change: transform;
+        }
+        .draggable-item.dragging {
+            transition: none !important;
+            cursor: grabbing;
+            pointer-events: none;
+        }
+        .target-shape {
+            transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+        .target-shape.drag-over {
+            transform: scale(1.08);
+        }
+        @keyframes popIn {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.18); }
+            100% { transform: scale(1); }
+        }
+        .pop-anim {
+            animation: popIn 0.35s ease;
+        }
+    </style>
+</head>
+<body class="bg-amber-50 h-screen w-screen flex flex-col items-center justify-between p-2 select-none">
+
+    <!-- Header: Title, Mode Toggle & Category Tabs -->
+    <header class="w-full max-w-[672px] flex flex-col items-center gap-1.5 shrink-0">
+        <div class="w-full flex justify-between items-center px-1 gap-2">
+            <h1 class="text-sm sm:text-base font-extrabold text-amber-900 tracking-tight shrink-0">🧩 くらべてあわせよう</h1>
+            <!-- 通常モード用：かんたん / たくさん -->
+            <div id="mode-buttons" class="flex gap-1.5">
+                <button id="btn-easy" onclick="setMode('easy')" class="bg-amber-500 text-white font-bold px-3 py-1 rounded-full text-xs shadow-md transition active:scale-95">かんたん</button>
+                <button id="btn-many" onclick="setMode('many')" class="bg-amber-200 text-amber-900 font-bold px-3 py-1 rounded-full text-xs shadow-md transition active:scale-95">たくさん</button>
+            </div>
+            <!-- マトリックス用：縦（行）と横（列）の要素セレクター -->
+            <div id="matrix-controls" class="hidden flex items-center justify-end gap-1.5 shrink-0">
+                <label class="flex items-center gap-1 text-[11px] font-extrabold text-pink-900">
+                    <span>たて:</span>
+                    <select id="matrix-row-select" onchange="onMatrixAxisChange('row')" class="bg-white border-2 border-pink-300 rounded-full px-2 py-0.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-pink-500">
+                        <option value="color" selected>いろ</option>
+                        <option value="size">おおきさ</option>
+                        <option value="shape">かたち</option>
+                        <option value="thickness">ふとさ</option>
+                        <option value="length">ながさ</option>
+                    </select>
+                </label>
+                <span class="text-pink-400 font-black text-xs">×</span>
+                <label class="flex items-center gap-1 text-[11px] font-extrabold text-pink-900">
+                    <span>よこ:</span>
+                    <select id="matrix-col-select" onchange="onMatrixAxisChange('col')" class="bg-white border-2 border-pink-300 rounded-full px-2 py-0.5 text-xs font-bold text-slate-700 focus:outline-none focus:border-pink-500">
+                        <option value="color">いろ</option>
+                        <option value="size">おおきさ</option>
+                        <option value="shape" selected>かたち</option>
+                        <option value="thickness">ふとさ</option>
+                        <option value="length">ながさ</option>
+                    </select>
+                </label>
+            </div>
+        </div>
+
+        <!-- 6つのテーマタブ -->
+        <nav class="w-full flex flex-wrap justify-center gap-1.5">
+            <button id="tab-color" onclick="setTheme('color')" class="tab-btn px-3 py-1 rounded-full text-xs font-bold shadow-sm transition active:scale-95 bg-sky-500 text-white">🎨 いろ</button>
+            <button id="tab-size" onclick="setTheme('size')" class="tab-btn px-3 py-1 rounded-full text-xs font-bold shadow-sm transition active:scale-95 bg-white text-amber-900 border border-amber-200">⭕ おおきさ</button>
+            <button id="tab-shape" onclick="setTheme('shape')" class="tab-btn px-3 py-1 rounded-full text-xs font-bold shadow-sm transition active:scale-95 bg-white text-amber-900 border border-amber-200">🔺 かたち</button>
+            <button id="tab-thickness" onclick="setTheme('thickness')" class="tab-btn px-3 py-1 rounded-full text-xs font-bold shadow-sm transition active:scale-95 bg-white text-amber-900 border border-amber-200">▬ ふとさ</button>
+            <button id="tab-length" onclick="setTheme('length')" class="tab-btn px-3 py-1 rounded-full text-xs font-bold shadow-sm transition active:scale-95 bg-white text-amber-900 border border-amber-200">📏 ながさ</button>
+            <button id="tab-matrix" onclick="setTheme('matrix')" class="tab-btn px-3 py-1 rounded-full text-xs font-bold shadow-sm transition active:scale-95 bg-white text-amber-900 border border-amber-200">⊞ マトリックス</button>
+        </nav>
+    </header>
+
+    <!-- Main Game Board -->
+    <main id="game-board" class="w-full max-w-[672px] flex-1 relative bg-white rounded-3xl border-4 border-amber-300 shadow-xl overflow-hidden my-1 flex flex-col p-3 gap-2">
+
+        <!-- 上エリア：中抜きターゲット図形 または 3×3マトリックス -->
+        <div id="drop-zones-container" class="w-full h-[50%] flex items-center justify-around shrink-0 px-1">
+            <!-- JSで動的生成 -->
+        </div>
+
+        <!-- 下エリア：ドラッグするアイテムが並ぶエリア（横スクロール対応） -->
+        <div id="item-area" class="w-full flex-1 flex flex-nowrap items-center justify-start gap-4 overflow-x-auto overflow-y-hidden p-2 bg-amber-50/40 rounded-2xl border-2 border-dashed border-amber-200">
+            <!-- JSで動的生成 -->
+        </div>
+
+    </main>
+
+    <!-- Footer / Reset -->
+    <footer class="w-full max-w-[672px] flex justify-center pb-1 shrink-0">
+        <button onclick="initGame()" class="bg-amber-600 hover:bg-amber-700 text-white font-bold py-2 px-6 rounded-full shadow-md text-sm active:scale-95 transition">
+            🔄 もういちど やりなおす
+        </button>
+    </footer>
+
+    <!-- クリアモーダル -->
+    <div id="success-modal" class="fixed inset-0 bg-black/50 backdrop-blur-sm flex items-center justify-center opacity-0 pointer-events-none transition-opacity duration-300 z-[9999] p-4">
+        <div class="bg-white rounded-3xl p-8 max-w-xs w-full text-center shadow-2xl transform scale-95 transition-transform duration-300 flex flex-col items-center">
+            <div class="text-6xl mb-3">🎉</div>
+            <h2 class="text-2xl font-extrabold text-amber-800 mb-2">ぜんぶできたよ！</h2>
+            <p class="text-slate-600 mb-6 font-bold">すごいね！とってもじょうず！</p>
+            <button onclick="closeModal(); initGame();" class="w-full bg-emerald-500 hover:bg-emerald-600 text-white font-black text-lg py-3 rounded-2xl shadow-lg transform active:scale-95 transition">
+                もういっかいあそぶ
+            </button>
+        </div>
+    </div>
+
+    <!-- Game Engine Script -->
+    <script>
+        /**
+         * 効果音エンジン（Web Audio API）
+         */
+        class SoundFX {
+            constructor() { this.ctx = null; }
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    this.ctx = new AudioContext();
+                }
+                if (this.ctx.state === 'suspended') { this.ctx.resume(); }
+            }
+            playPinpon() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(523.25, now);
+                osc.frequency.setValueAtTime(783.99, now + 0.1);
+                gain.gain.setValueAtTime(0.28, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.35);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now); osc.stop(now + 0.35);
+            }
+            playBoo() {
+                this.init();
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(130, now);
+                osc.frequency.linearRampToValueAtTime(90, now + 0.25);
+                gain.gain.setValueAtTime(0.22, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+                osc.connect(gain); gain.connect(this.ctx.destination);
+                osc.start(now); osc.stop(now + 0.25);
+            }
+        }
+
+        const sounds = new SoundFX();
+
+        /**
+         * 5テーマ＋マトリックスの定義
+         */
+        const THEMES = {
+            color: {
+                activeBtnClass: 'bg-sky-500 text-white',
+                manyCountPerType: 3,
+                color: '#0ea5e9',
+                items: [
+                    { key: 'blue',   color: '#38bdf8', targetW: 132, targetH: 132, w: 76, h: 76 },
+                    { key: 'red',    color: '#ef4444', targetW: 132, targetH: 132, w: 76, h: 76 },
+                    { key: 'yellow', color: '#facc15', targetW: 132, targetH: 132, w: 76, h: 76 },
+                    { key: 'green',  color: '#10b981', targetW: 132, targetH: 132, w: 76, h: 76 }
+                ]
+            },
+            size: {
+                activeBtnClass: 'bg-orange-500 text-white',
+                manyCountPerType: 3,
+                color: '#ff7e21',
+                items: [
+                    { key: 'large',  targetW: 164, targetH: 164, w: 120, h: 120 },
+                    { key: 'medium', targetW: 108, targetH: 108, w: 82,  h: 82  },
+                    { key: 'small',  targetW: 56,  targetH: 56,  w: 44,  h: 44  }
+                ]
+            },
+            shape: {
+                activeBtnClass: 'bg-sky-500 text-white',
+                manyCountPerType: 3,
+                color: '#0ea5e9',
+                items: [
+                    { key: 'circle',   targetW: 144, targetH: 144, w: 92, h: 92 },
+                    { key: 'triangle', targetW: 148, targetH: 148, w: 96, h: 96 },
+                    { key: 'square',   targetW: 140, targetH: 140, w: 90, h: 90 }
+                ]
+            },
+            thickness: {
+                activeBtnClass: 'bg-emerald-500 text-white',
+                manyCountPerType: 3,
+                color: '#10b981',
+                items: [
+                    { key: 'thick', targetW: 116, targetH: 168, w: 88, h: 126 },
+                    { key: 'thin',  targetW: 22,  targetH: 168, w: 18, h: 126 }
+                ]
+            },
+            length: {
+                activeBtnClass: 'bg-violet-500 text-white',
+                manyCountPerType: 3,
+                color: '#8b5cf6',
+                items: [
+                    { key: 'long',  targetW: 44, targetH: 220, w: 34, h: 160 },
+                    { key: 'short', targetW: 44, targetH: 68,  w: 34, h: 54  }
+                ]
+            },
+            matrix: {
+                activeBtnClass: 'bg-pink-500 text-white',
+                manyCountPerType: 1,
+                color: '#ec4899',
+                items: []
+            }
+        };
+
+        /**
+         * マトリックスの縦・横で選べる5要素（各3段階）
+         */
+        const MATRIX_AXES = {
+            color: [
+                { key: 'red',    color: '#ef4444' },
+                { key: 'blue',   color: '#38bdf8' },
+                { key: 'yellow', color: '#facc15' }
+            ],
+            size: [
+                { key: 'large',  scale: 1.0  },
+                { key: 'medium', scale: 0.72 },
+                { key: 'small',  scale: 0.44 }
+            ],
+            shape: [
+                { key: 'circle',   shape: 'circle'   },
+                { key: 'triangle', shape: 'triangle' },
+                { key: 'square',   shape: 'square'   }
+            ],
+            thickness: [
+                { key: 'thick', barW: 44 },
+                { key: 'mid',   barW: 24 },
+                { key: 'thin',  barW: 9  }
+            ],
+            length: [
+                { key: 'long',  barH: 68 },
+                { key: 'mid',   barH: 44 },
+                { key: 'short', barH: 22 }
+            ]
+        };
+
+        // ゲーム状態
+        let currentTheme = 'color';
+        let currentMode = 'easy';
+        let matrixRowAxis = 'color';
+        let matrixColAxis = 'shape';
+        let activeItem = null;
+        let activeTouchId = null;
+        let remainingItems = 0;
+        let targetCounts = {};
+        let targetTotals = {};
+
+        // DOM要素
+        const boardEl = document.getElementById('game-board');
+        const dropZonesContainer = document.getElementById('drop-zones-container');
+        const itemAreaEl = document.getElementById('item-area');
+        const matrixControlsEl = document.getElementById('matrix-controls');
+
+        /**
+         * 通常モードの図形SVGを生成（中抜きターゲットは段階塗りつぶし用gradient付き）
+         */
+        function getShapeSVG(theme, key, color, isHollow, gradId = '') {
+            const fillVal = isHollow ? `url(#${gradId})` : color;
+            const strokeVal = isHollow ? color : 'rgba(0,0,0,0.12)';
+            const strokeW = isHollow ? 8 : 3;
+
+            const gradDef = isHollow ? `
+                <defs>
+                    <linearGradient id="${gradId}" x1="0%" y1="100%" x2="0%" y2="0%">
+                        <stop offset="0%" stop-color="${color}" />
+                        <stop class="grad-stop-fill" offset="0%" stop-color="${color}" />
+                        <stop class="grad-stop-empty" offset="0%" stop-color="transparent" />
+                        <stop offset="100%" stop-color="transparent" />
+                    </linearGradient>
+                </defs>
+            ` : '';
+
+            if (theme === 'color' || theme === 'size' || (theme === 'shape' && key === 'circle')) {
+                return `<svg viewBox="0 0 100 100" class="w-full h-full pointer-events-none">${gradDef}<circle cx="50" cy="50" r="44" fill="${fillVal}" stroke="${strokeVal}" stroke-width="${strokeW}" /></svg>`;
+            }
+            if (theme === 'shape' && key === 'triangle') {
+                return `<svg viewBox="0 0 100 100" class="w-full h-full pointer-events-none">${gradDef}<polygon points="50,8 92,88 8,88" fill="${fillVal}" stroke="${strokeVal}" stroke-width="${strokeW}" stroke-linejoin="round" /></svg>`;
+            }
+            if (theme === 'shape' && key === 'square') {
+                return `<svg viewBox="0 0 100 100" class="w-full h-full pointer-events-none">${gradDef}<rect x="10" y="10" width="80" height="80" rx="10" fill="${fillVal}" stroke="${strokeVal}" stroke-width="${strokeW}" /></svg>`;
+            }
+            // ふとさ・ながさ（縦棒）：下から上へ linear-gradient で段階塗りつぶし
+            if (isHollow) {
+                return `<div class="bar-target w-full h-full rounded-full pointer-events-none" style="border: 5px solid ${color}; background: linear-gradient(to top, ${color} 0%, ${color} 0%, transparent 0%, transparent 100%);"></div>`;
+            }
+            return `<div class="w-full h-full rounded-full pointer-events-none" style="background: ${color}; border: 2px solid rgba(0,0,0,0.12);"></div>`;
+        }
+
+        /**
+         * マトリックス用の基本図形SVG
+         */
+	function getMatrixShapeSVG(shape, color, isOutline = false, stretch = false) {
+            const fill = isOutline ? 'none' : color;
+            const stroke = isOutline ? color : 'rgba(0,0,0,0.15)';
+            const sw = isOutline ? 9 : 3;
+            const par = stretch ? ' preserveAspectRatio="none"' : '';
+            if (shape === 'circle') {
+                return `<svg viewBox="0 0 100 100"${par} class="w-full h-full pointer-events-none"><circle cx="50" cy="50" r="42" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" /></svg>`;
+            }
+            if (shape === 'triangle') {
+                return `<svg viewBox="0 0 100 100"${par} class="w-full h-full pointer-events-none"><polygon points="50,10 90,86 10,86" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" stroke-linejoin="round" /></svg>`;
+            }
+            return `<svg viewBox="0 0 100 100"${par} class="w-full h-full pointer-events-none"><rect x="12" y="12" width="76" height="76" rx="10" fill="${fill}" stroke="${stroke}" stroke-width="${sw}" /></svg>`;
+        }
+
+        /**
+         * マトリックスの見出しビジュアルを生成
+         */
+        function getMatrixHeaderVisual(axis, item) {
+            if (axis === 'color') {
+                return `<div class="w-14 h-14 rounded-full shadow-sm border-2 border-black/10" style="background:${item.color};"></div>`;
+            }
+            if (axis === 'size') {
+                const sz = Math.round(64 * item.scale);
+                return `<div class="rounded-full bg-orange-400 border-2 border-orange-600/20" style="width:${sz}px;height:${sz}px;"></div>`;
+            }
+            if (axis === 'shape') {
+                return `<div class="w-14 h-14">${getMatrixShapeSVG(item.shape, '#334155', true)}</div>`;
+            }
+            if (axis === 'thickness') {
+                return `<div class="rounded-full bg-emerald-500" style="width:${item.barW}px;height:60px;"></div>`;
+            }
+            if (axis === 'length') {
+                return `<div class="rounded-full bg-violet-500" style="width:20px;height:${item.barH}px;"></div>`;
+            }
+            return '';
+        }
+
+        /**
+         * マトリックスの各マス＆ドラッグピースの組み合わせ図形を生成
+         */
+	function getMatrixCellVisual(rowAxis, row, colAxis, col, baseSize = 74) {
+            let color = '#64748b';
+            let scale = 1.0;
+            let shape = 'circle';
+            let barW = null;
+            let barH = null;
+
+            const applyAttr = (axis, item) => {
+                if (axis === 'color') color = item.color;
+                if (axis === 'size') scale = item.scale;
+                if (axis === 'shape') shape = item.shape;
+                if (axis === 'thickness') barW = item.barW;
+                if (axis === 'length') barH = item.barH;
+            };
+
+            applyAttr(rowAxis, row);
+            applyAttr(colAxis, col);
+
+            const hasShape = (rowAxis === 'shape' || colAxis === 'shape');
+
+            if (barW !== null || barH !== null) {
+                if (hasShape) {
+                    // 図のように太い(44)・中(24)・細い(9)の差を〇△□にそのまま強く反映
+                    const w = barW !== null ? Math.round(barW * 1.55 * scale) : Math.round(baseSize * scale);
+                    const h = barH !== null ? Math.round(barH * 1.05 * scale) : Math.round(baseSize * scale);
+                    return `<div class="pointer-events-none" style="width:${w}px;height:${h}px;">${getMatrixShapeSVG(shape, color, false, true)}</div>`;
+                }
+                const w = barW !== null ? Math.round(barW * scale) : Math.round(24 * scale);
+                const h = barH !== null ? Math.round(barH * scale) : Math.round(60 * scale);
+                return `<div class="rounded-full pointer-events-none" style="width:${w}px;height:${h}px;background:${color};"></div>`;
+            }
+
+            const sz = Math.round(baseSize * scale);
+            return `<div class="pointer-events-none" style="width:${sz}px;height:${sz}px;">${getMatrixShapeSVG(shape, color, false)}</div>`;
+        }
+
+        /**
+         * テーマ切り替え
+         */
+        function setTheme(theme) {
+            currentTheme = theme;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.className = 'tab-btn px-3 py-1 rounded-full text-xs font-bold shadow-sm transition active:scale-95 bg-white text-amber-900 border border-amber-200';
+            });
+            const activeTab = document.getElementById(`tab-${theme}`);
+            if (activeTab) {
+                activeTab.className = `tab-btn px-3 py-1 rounded-full text-xs font-bold shadow-md transition active:scale-95 ${THEMES[theme].activeBtnClass}`;
+            }
+
+            const modeButtonsEl = document.getElementById('mode-buttons');
+            if (modeButtonsEl) modeButtonsEl.classList.toggle('hidden', theme === 'matrix');
+            if (matrixControlsEl) matrixControlsEl.classList.toggle('hidden', theme !== 'matrix');
+
+            initGame();
+        }
+
+        /**
+         * モード切り替え（かんたん / たくさん）
+         */
+        function setMode(mode) {
+            currentMode = mode;
+            const btnEasy = document.getElementById('btn-easy');
+            const btnMany = document.getElementById('btn-many');
+            if (mode === 'easy') {
+                btnEasy.className = 'bg-amber-500 text-white font-bold px-3 py-1 rounded-full text-xs shadow-md transition active:scale-95';
+                btnMany.className = 'bg-amber-200 text-amber-900 font-bold px-3 py-1 rounded-full text-xs shadow-md transition active:scale-95';
+            } else {
+                btnMany.className = 'bg-amber-500 text-white font-bold px-3 py-1 rounded-full text-xs shadow-md transition active:scale-95';
+                btnEasy.className = 'bg-amber-200 text-amber-900 font-bold px-3 py-1 rounded-full text-xs shadow-md transition active:scale-95';
+            }
+            initGame();
+        }
+
+        /**
+         * マトリックスの縦・横セレクター変更
+         */
+        function onMatrixAxisChange(changed) {
+            const rowSel = document.getElementById('matrix-row-select');
+            const colSel = document.getElementById('matrix-col-select');
+            let r = rowSel.value;
+            let c = colSel.value;
+            if (r === c) {
+                const options = Object.keys(MATRIX_AXES).filter(k => k !== r);
+                if (changed === 'row') {
+                    c = options[0];
+                    colSel.value = c;
+                } else {
+                    r = options[0];
+                    rowSel.value = r;
+                }
+            }
+            matrixRowAxis = r;
+            matrixColAxis = c;
+            initGame();
+        }
+
+        /**
+         * ゲーム盤面の初期化
+         */
+        function initGame() {
+            closeModal();
+            targetCounts = {};
+            targetTotals = {};
+            dropZonesContainer.innerHTML = '';
+            itemAreaEl.innerHTML = '';
+
+            // マトリックスモード（3×3）
+            if (currentTheme === 'matrix') {
+                dropZonesContainer.className = 'w-full h-[76%] flex items-center justify-center shrink-0 px-1 py-1';
+
+                const rows = MATRIX_AXES[matrixRowAxis];
+                const cols = MATRIX_AXES[matrixColAxis];
+
+                const grid = document.createElement('div');
+                grid.className = 'grid grid-cols-4 grid-rows-4 gap-2 w-full h-full max-w-[600px] items-center justify-items-center';
+
+                // 左上コーナー（空）
+                const corner = document.createElement('div');
+                corner.className = 'w-full h-full flex items-center justify-center text-pink-300 font-black text-xl';
+                corner.textContent = '×';
+                grid.appendChild(corner);
+
+                // 上見出し（列）
+                cols.forEach(col => {
+                    const th = document.createElement('div');
+                    th.className = 'w-full h-full flex items-center justify-center bg-pink-50/70 rounded-2xl border-2 border-pink-200';
+                    th.innerHTML = getMatrixHeaderVisual(matrixColAxis, col);
+                    grid.appendChild(th);
+                });
+
+                const matrixQueue = [];
+
+                // 各行
+                rows.forEach(row => {
+                    const rh = document.createElement('div');
+                    rh.className = 'w-full h-full flex items-center justify-center bg-pink-50/70 rounded-2xl border-2 border-pink-200';
+                    rh.innerHTML = getMatrixHeaderVisual(matrixRowAxis, row);
+                    grid.appendChild(rh);
+
+                    cols.forEach(col => {
+                        const key = `${row.key}__${col.key}`;
+                        targetCounts[key] = 0;
+                        targetTotals[key] = 1;
+
+                        const cell = document.createElement('div');
+                        cell.className = 'target-shape w-full h-full rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/60 flex items-center justify-center';
+                        cell.dataset.key = key;
+
+                        const slot = document.createElement('div');
+                        slot.className = 'matrix-slot w-full h-full flex items-center justify-center pointer-events-none opacity-0 scale-75 transition-all duration-200';
+                        slot.innerHTML = getMatrixCellVisual(matrixRowAxis, row, matrixColAxis, col, 76);
+                        cell.appendChild(slot);
+
+                        grid.appendChild(cell);
+                        matrixQueue.push({ key, row, col });
+                    });
+                });
+
+                dropZonesContainer.appendChild(grid);
+
+                // 下エリア：9個のピースを横スクロール配置
+                itemAreaEl.className = 'w-full flex-1 flex flex-nowrap items-center justify-start gap-4 overflow-x-auto overflow-y-hidden p-2 bg-amber-50/40 rounded-2xl border-2 border-dashed border-amber-200';
+                matrixQueue.sort(() => Math.random() - 0.5);
+                remainingItems = matrixQueue.length;
+
+                matrixQueue.forEach((item, idx) => {
+                    const el = document.createElement('div');
+                    el.className = 'draggable-item';
+                    el.dataset.key = item.key;
+                    el.dataset.origW = 72;
+                    el.dataset.origH = 72;
+                    el.id = `item-${idx}`;
+                    el.style.width = '72px';
+                    el.style.height = '72px';
+                    el.innerHTML = getMatrixCellVisual(matrixRowAxis, item.row, matrixColAxis, item.col, 68);
+
+                    addDragEvents(el);
+                    itemAreaEl.appendChild(el);
+                });
+                return;
+            }
+
+            // 通常モード（5テーマ）
+            dropZonesContainer.className = 'w-full h-[50%] flex items-center justify-around shrink-0 px-1';
+            const cfg = THEMES[currentTheme];
+            const perType = currentMode === 'easy' ? 1 : cfg.manyCountPerType;
+
+            cfg.items.forEach(item => {
+                const color = item.color || cfg.color;
+                const gradId = `grad-${currentTheme}-${item.key}`;
+                targetCounts[item.key] = 0;
+                targetTotals[item.key] = perType;
+
+                const target = document.createElement('div');
+                target.className = 'target-shape';
+                target.dataset.key = item.key;
+                target.dataset.color = color;
+                target.dataset.gradId = gradId;
+                target.style.width = `${item.targetW}px`;
+                target.style.height = `${item.targetH}px`;
+                target.innerHTML = getShapeSVG(currentTheme, item.key, color, true, gradId);
+
+                dropZonesContainer.appendChild(target);
+            });
+
+            // 下エリアのピースリスト生成
+            const queue = [];
+            cfg.items.forEach(item => {
+                for (let i = 0; i < perType; i++) {
+                    queue.push(item);
+                }
+            });
+            queue.sort(() => Math.random() - 0.5);
+            remainingItems = queue.length;
+
+            itemAreaEl.className = currentMode === 'easy'
+                ? 'w-full flex-1 flex flex-nowrap items-center justify-around gap-6 overflow-x-auto overflow-y-hidden p-2 bg-amber-50/40 rounded-2xl border-2 border-dashed border-amber-200'
+                : 'w-full flex-1 flex flex-nowrap items-center justify-start gap-5 overflow-x-auto overflow-y-hidden p-2 bg-amber-50/40 rounded-2xl border-2 border-dashed border-amber-200';
+
+		queue.forEach((item, idx) => {
+                const color = item.color || cfg.color;
+                const el = document.createElement('div');
+                el.className = 'draggable-item';
+                el.dataset.key = item.key;
+                el.dataset.origW = item.targetW;
+                el.dataset.origH = item.targetH;
+                el.id = `item-${idx}`;
+                el.style.width = `${item.targetW}px`;
+                el.style.height = `${item.targetH}px`;
+                el.style.minWidth = `${item.targetW}px`;
+                el.style.minHeight = `${item.targetH}px`;
+                el.innerHTML = getShapeSVG(currentTheme, item.key, color, false);
+
+                addDragEvents(el);
+                itemAreaEl.appendChild(el);
+            });
+        }
+
+        /**
+         * ターゲットの塗りつぶし進捗を更新（1/3 → 2/3 → 3/3）
+         */
+        function animateTargetFill(targetEl, ratio) {
+            const pct = Math.min(100, Math.round(ratio * 100));
+            const gradId = targetEl.dataset.gradId;
+            const color = targetEl.dataset.color;
+
+            if (currentTheme === 'thickness' || currentTheme === 'length') {
+                const bar = targetEl.querySelector('.bar-target');
+                if (bar) {
+                    bar.style.background = `linear-gradient(to top, ${color} 0%, ${color} ${pct}%, transparent ${pct}%, transparent 100%)`;
+                }
+            } else if (gradId) {
+                const grad = document.getElementById(gradId);
+                if (grad) {
+                    const fillStop = grad.querySelector('.grad-stop-fill');
+                    const emptyStop = grad.querySelector('.grad-stop-empty');
+                    if (fillStop) fillStop.setAttribute('offset', `${pct}%`);
+                    if (emptyStop) emptyStop.setAttribute('offset', `${pct}%`);
+                }
+            }
+
+            targetEl.classList.remove('pop-anim');
+            void targetEl.offsetWidth;
+            targetEl.classList.add('pop-anim');
+        }
+
+        /**
+         * ドラッグ＆ドロップ制御（高速追従版）
+         */
+        let activeBoardRect = null;
+        let activeHalfW = 0;
+        let activeHalfH = 0;
+
+        function addDragEvents(el) {
+            el.addEventListener('pointerdown', (e) => {
+                sounds.init();
+                e.preventDefault();
+
+                activeItem = el;
+                activeTouchId = e.pointerId;
+
+                const rect = el.getBoundingClientRect();
+                activeBoardRect = boardEl.getBoundingClientRect();
+                activeHalfW = rect.width / 2;
+                activeHalfH = rect.height / 2;
+
+                el.classList.add('dragging');
+                el.style.position = 'absolute';
+                el.style.zIndex = '9999';
+                el.style.left = '0px';
+                el.style.top = '0px';
+                el.style.width = `${rect.width}px`;
+                el.style.height = `${rect.height}px`;
+
+                boardEl.appendChild(el);
+                updateItemPosition(e.clientX, e.clientY);
+            }, { passive: false });
+        }
+
+        // window全体で受け取ることで、素早い操作でも絶対にカーソル・指から外れない
+        window.addEventListener('pointermove', (e) => {
+            if (!activeItem || e.pointerId !== activeTouchId) return;
+            e.preventDefault();
+            updateItemPosition(e.clientX, e.clientY);
+            updateHoverTarget(e.clientX, e.clientY);
+        }, { passive: false });
+
+        window.addEventListener('pointerup', handleDrop);
+        window.addEventListener('pointercancel', handleDrop);
+
+	function updateItemPosition(clientX, clientY) {
+            if (!activeItem || !activeBoardRect) return;
+            const x = clientX - activeBoardRect.left - activeHalfW;
+            const y = clientY - activeBoardRect.top - activeHalfH;
+            const scale = currentTheme === 'matrix' ? 1.12 : 1;
+            // left/topの代わりにtranslate3dを使うことでGPU描画になり遅延がなくなる
+            activeItem.style.transform = `translate3d(${x}px, ${y}px, 0) scale(${scale})`;
+        }
+
+        function findNearestTarget(clientX, clientY) {
+            const targets = document.querySelectorAll('.target-shape');
+            let matched = null;
+            targets.forEach(t => {
+                const r = t.getBoundingClientRect();
+                if (clientX >= r.left - 8 && clientX <= r.right + 8 && clientY >= r.top - 8 && clientY <= r.bottom + 8) {
+                    matched = t;
+                }
+            });
+            return matched;
+        }
+
+        function clearHoverTargets() {
+            document.querySelectorAll('.target-shape.drag-over').forEach(t => t.classList.remove('drag-over'));
+        }
+
+        function updateHoverTarget(clientX, clientY) {
+            clearHoverTargets();
+            const target = findNearestTarget(clientX, clientY);
+            if (target) target.classList.add('drag-over');
+        }
+
+        function handleDrop(e) {
+            if (!activeItem || e.pointerId !== activeTouchId) return;
+            e.preventDefault();
+            clearHoverTargets();
+
+            const el = activeItem;
+            el.classList.remove('dragging');
+            el.style.transform = '';
+            el.style.zIndex = '1';
+
+            const target = findNearestTarget(e.clientX, e.clientY);
+            if (target) {
+                const key = el.dataset.key;
+                if (target.dataset.key === key && (targetCounts[key] < targetTotals[key])) {
+                    sounds.playPinpon();
+                    targetCounts[key]++;
+
+                    if (currentTheme === 'matrix') {
+                        const slot = target.querySelector('.matrix-slot');
+                        if (slot) {
+                            slot.classList.remove('opacity-0', 'scale-75');
+                            slot.classList.add('opacity-100', 'scale-100');
+                        }
+                        target.classList.remove('border-dashed', 'border-slate-300', 'bg-slate-50/60');
+                        target.classList.add('border-solid', 'border-pink-400', 'bg-pink-50/40', 'pop-anim');
+                    } else {
+                        animateTargetFill(target, targetCounts[key] / targetTotals[key]);
+                    }
+
+                    el.remove();
+                    remainingItems--;
+
+                    if (remainingItems === 0) {
+                        setTimeout(() => {
+                            confetti({ particleCount: 120, spread: 80, origin: { y: 0.5 } });
+                            document.getElementById('success-modal').classList.remove('opacity-0', 'pointer-events-none');
+                        }, 300);
+                    }
+                } else {
+                    sounds.playBoo();
+                    returnToItemArea(el);
+                }
+            } else {
+                returnToItemArea(el);
+            }
+
+            activeItem = null;
+            activeTouchId = null;
+            activeBoardRect = null;
+        }
+
+        /**
+         * 失敗したピースを下の横スクロールエリアの左端（先頭）に戻す
+         */
+        function returnToItemArea(el) {
+            el.classList.remove('dragging');
+            el.style.position = 'relative';
+            el.style.left = '';
+            el.style.top = '';
+            el.style.transform = '';
+            el.style.width = `${el.dataset.origW}px`;
+            el.style.height = `${el.dataset.origH}px`;
+            itemAreaEl.prepend(el);
+            itemAreaEl.scrollLeft = 0;
+        }
+
+        function closeModal() {
+            document.getElementById('success-modal').classList.add('opacity-0', 'pointer-events-none');
+        }
+
+        window.addEventListener('load', () => {
+            setTheme('color');
+        });
+    </script>
+
+    <!-- ▼ 共通：ホームへ戻るボタン ▼ -->
+    <a href="index.html" onclick="if(location.pathname.split('/').length > 3){ this.href='../index.html'; }" style="position: fixed; bottom: 14px; left: 14px; z-index: 999999; background: rgba(255, 255, 255, 0.92); color: #0369a1; border: 2px solid #38bdf8; border-radius: 9999px; padding: 7px 14px; font-size: 13px; font-weight: bold; text-decoration: none; box-shadow: 0 3px 10px rgba(0,0,0,0.18); display: inline-flex; align-items: center; gap: 4px; font-family: sans-serif; backdrop-filter: blur(4px);">
+      🏠 ホーム
+    </a>
+    <!-- ▲ 共通：ホームへ戻るボタン ▲ -->
+</body>
+</html>
